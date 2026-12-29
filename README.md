@@ -3,66 +3,71 @@
 Application full-stack de conversation avec RAG :
 
 - **Monorepo** : pnpm + Turborepo avec cache de build
-- **Backend** : Java 21, Spring Boot 4.2.1, Spring AI 2.1.1 et Gradle
-- **Frontend** : Angular 20
-- **RAG** : import PDF/TXT/MD, embeddings locaux, recherche vectorielle et outil `search_documents`
+- **Backend** : Java 21, Spring Boot 4.2.1, Spring AI 2.1.1, Gradle et PostgreSQL/pgvector
+- **Frontend** : Angular 20, Angular Material, police Inter et design tokens personnalisés
+- **RAG** : import PDF/TXT/MD, embeddings stockés dans pgvector, recherche vectorielle et outil `search_documents`
 
-## Prérequis
-
-- Java 21
-- Node.js 22 et pnpm 10
-
-## Installation, build et tests
+## Commandes rapides
 
 ```bash
-pnpm install
-pnpm build
-pnpm test
+make install
+make build
+make test
 ```
 
-Turborepo exécute les tâches `build` et `test` des deux packages et met leurs sorties en cache dans `.turbo`.
+Autres commandes :
+
+```bash
+make dev-backend
+make dev-frontend
+make docker-images
+make up
+make down
+make logs
+make clean
+```
+
+Turborepo met en cache les tâches `build` et `test`. Le workflow CI active aussi les caches Gradle, Jib et Buildx.
+
+## Base de données
+
+Le RAG utilise PostgreSQL avec l’extension **pgvector**. La connexion locale par défaut est `jdbc:postgresql://localhost:5432/lumera` avec `lumera/lumera`.
+
+Avec Docker :
+
+```bash
+make docker-images
+make up
+```
+
+Le service `postgres` utilise `pgvector/pgvector:0.8.0-pg17` et un volume persistant `pgdata`.
 
 ## Lancer séparément
 
 Backend :
 
 ```bash
-cd backend
-./gradlew bootRun
+make dev-backend
 ```
 
 Frontend :
 
 ```bash
-cd frontend
-pnpm start
+make dev-frontend
 ```
 
 L’interface Angular écoute sur [http://localhost:4200](http://localhost:4200).
 
-## Docker
+## Images Docker
 
 ```bash
-cd backend
-./gradlew jibDockerBuild
-cd ..
-docker build -f frontend/Dockerfile -t lumera/rag-frontend:latest .
-docker compose up
+make docker-images
+make up
 ```
 
 Le backend utilise une image JRE Alpine minimale. Le frontend utilise une image finale Nginx Alpine minimale. En production, Nginx expose l’API via `/api` et la proxifie vers le backend.
 
-## Caches et CI
-
-Le workflow **Docker images** active :
-
-- le cache Turborepo `.turbo`
-- le cache de build Gradle
-- le cache des couches Jib
-- le cache Buildx GitHub Actions pour l’image frontend
-- des contrôles de taille maximale pour les images backend et frontend
-
-Les images sont ensuite fournies dans l’artifact `docker-images`.
+La CI vérifie aussi des budgets de taille pour les deux images et les publie dans l’artifact `docker-images`.
 
 ## Mode LLM
 
@@ -91,4 +96,6 @@ export AI_MODEL=mistral-large-latest
 - `POST /api/documents/search` avec `{ "query": "...", "limit": 5 }`
 - `POST /api/chat` avec `{ "message": "..." }`
 
-Les documents et le vector store sont actuellement en mémoire et sont perdus au redémarrage.
+## Captures
+
+Les captures avant/après du frontend sont disponibles dans `docs/screenshots`.

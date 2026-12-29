@@ -1,82 +1,137 @@
-<main class="shell">
-  <header class="header">
-    <div>
-      <h1>Lumera RAG</h1>
-      <p>Un agent Spring AI qui répond à partir de tes documents.</p>
+<main class="app-shell">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark"><mat-icon>auto_awesome</mat-icon></div>
+      <div>
+        <h1>Lumera</h1>
+        <p>Knowledge agent</p>
+      </div>
     </div>
-    <span class="badge">Spring Boot 4 · Angular</span>
+    <div class="topbar-actions">
+      <span class="status-pill"><span class="status-dot"></span> Spring AI · pgvector</span>
+      <button mat-stroked-button type="button" (click)="clearChat()">
+        <mat-icon>add</mat-icon>
+        Nouvelle conversation
+      </button>
+    </div>
   </header>
 
-  <div class="layout">
-    <aside class="panel documents">
-      <h2>Documents</h2>
+  <section class="hero">
+    <div>
+      <p class="eyebrow">RAG workspace</p>
+      <h2>Pose des questions à tes documents.</h2>
+      <p>Importe une base de connaissances, puis discute avec un agent qui cite ses sources.</p>
+    </div>
+    <div class="hero-stats">
+      <div><strong>{{ documents().length }}</strong><span>documents</span></div>
+      <div><strong>{{ messages().length }}</strong><span>messages</span></div>
+    </div>
+  </section>
 
-      <label class="file-picker">
+  <div class="workspace">
+    <mat-card class="panel knowledge-panel" appearance="outlined">
+      <div class="panel-header">
+        <div><mat-icon>folder_open</mat-icon><h3>Base de connaissances</h3></div>
+        <span class="count">{{ documents().length }}</span>
+      </div>
+
+      <label class="dropzone" [class.has-file]="selectedFile">
         <input type="file" accept=".pdf,.txt,.md,.text" (change)="onFileSelected($event)" />
-        <span>{{ selectedFile ? selectedFile.name : 'Choisir un PDF, TXT ou MD' }}</span>
+        <mat-icon>upload_file</mat-icon>
+        <strong>{{ selectedFile ? selectedFile.name : 'Choisis un document' }}</strong>
+        <span>PDF, TXT ou MD</span>
       </label>
-      <button class="primary" type="button" (click)="upload()" [disabled]="!selectedFile || uploading">
+      <button mat-flat-button color="primary" class="upload-button" type="button" (click)="upload()" [disabled]="!selectedFile || uploading">
+        @if (uploading) {
+          <mat-spinner diameter="18"></mat-spinner>
+        } @else {
+          <mat-icon>cloud_upload</mat-icon>
+        }
         {{ uploading ? 'Import en cours…' : 'Importer' }}
       </button>
 
-      <ul class="document-list">
+      <div class="document-list">
         @for (document of documents(); track document.id) {
-          <li>
-            <div>
+          <div class="document-item">
+            <div class="file-icon"><mat-icon>description</mat-icon></div>
+            <div class="document-meta">
               <strong>{{ document.filename }}</strong>
-              <small>{{ document.chunks }} passage(s)</small>
+              <span>{{ document.chunks }} passage(s) indexé(s)</span>
             </div>
-            <button type="button" class="link" (click)="deleteDocument(document.id)">Supprimer</button>
-          </li>
+            <button mat-icon-button color="warn" type="button" (click)="deleteDocument(document.id)" matTooltip="Supprimer">
+              <mat-icon>delete_outline</mat-icon>
+            </button>
+          </div>
         } @empty {
-          <li class="empty">Aucun document importé.</li>
+          <div class="empty-state">
+            <mat-icon>inventory_2</mat-icon>
+            <p>Aucun document pour le moment.</p>
+          </div>
         }
-      </ul>
-    </aside>
+      </div>
+    </mat-card>
 
-    <section class="panel chat">
+    <mat-card class="panel chat-panel" appearance="outlined">
+      <div class="panel-header chat-header">
+        <div><mat-icon>forum</mat-icon><h3>Conversation</h3></div>
+        @if (messages().length) {
+          <button mat-button type="button" (click)="clearChat()"><mat-icon>refresh</mat-icon> Réinitialiser</button>
+        }
+      </div>
+
       <div class="messages">
         @for (message of messages(); track $index) {
           <article class="message" [class.user]="message.role === 'user'">
-            <strong>{{ message.role === 'user' ? 'Toi' : 'Agent' }}</strong>
-            <p>{{ message.content }}</p>
-            @if (message.sources.length) {
-              <details>
-                <summary>{{ message.sources.length }} source(s)</summary>
-                <ul>
-                  @for (source of message.sources; track $index) {
-                    <li>
-                      <strong>{{ source.filename }}</strong>
-                      <p>{{ source.content }}</p>
-                    </li>
-                  }
-                </ul>
-              </details>
-            }
+            <div class="avatar">{{ message.role === 'user' ? 'Toi' : 'L' }}</div>
+            <div class="bubble">
+              <strong>{{ message.role === 'user' ? 'Toi' : 'Lumera' }}</strong>
+              <p>{{ message.content }}</p>
+              @if (message.sources.length) {
+                <details class="sources">
+                  <summary><mat-icon>source</mat-icon> {{ message.sources.length }} source(s)</summary>
+                  <ul>
+                    @for (source of message.sources; track $index) {
+                      <li>
+                        <strong>{{ source.filename }}</strong>
+                        <p>{{ source.content }}</p>
+                      </li>
+                    }
+                  </ul>
+                </details>
+              }
+            </div>
           </article>
         } @empty {
-          <p class="empty">Pose une question sur tes documents pour commencer.</p>
+          <div class="welcome">
+            <div class="welcome-icon"><mat-icon>auto_awesome</mat-icon></div>
+            <h3>Bonjour, je suis Lumera.</h3>
+            <p>Importe un document puis demande-moi un résumé ou une réponse précise.</p>
+            <div class="suggestions">
+              <button mat-stroked-button type="button" (click)="askSuggestion('Résume mes documents')">Résume mes documents</button>
+              <button mat-stroked-button type="button" (click)="askSuggestion('Quels sont les points clés ?')">Points clés</button>
+            </div>
+          </div>
         }
         @if (chatting) {
-          <p class="thinking">L’agent recherche dans les documents…</p>
+          <div class="thinking"><mat-spinner diameter="20"></mat-spinner><span>Lumera recherche dans pgvector…</span></div>
         }
       </div>
 
       @if (error) {
-        <p class="error">{{ error }}</p>
+        <p class="error"><mat-icon>error_outline</mat-icon>{{ error }}</p>
       }
 
       <form class="composer" (ngSubmit)="sendMessage()">
-        <input
-          name="message"
-          [(ngModel)]="draft"
-          placeholder="Pose une question sur tes documents…"
-          autocomplete="off"
-        />
-        <button class="primary" type="submit" [disabled]="!draft.trim() || chatting">
-          {{ chatting ? '…' : 'Envoyer' }}
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Ta question</mat-label>
+          <input matInput name="message" [(ngModel)]="draft" placeholder="Ex : Quels sont les points clés ?" autocomplete="off" />
+          <mat-icon matSuffix>send</mat-icon>
+        </mat-form-field>
+        <button mat-flat-button color="primary" type="submit" [disabled]="!draft.trim() || chatting">
+          <mat-icon>arrow_upward</mat-icon>
+          Envoyer
         </button>
       </form>
-    </section>
+    </mat-card>
   </div>
 </main>

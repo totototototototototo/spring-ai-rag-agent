@@ -1,5 +1,12 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { DocumentInfo, RagApiService, SearchResult } from './rag-api.service';
 
 interface ChatMessage {
@@ -10,7 +17,16 @@ interface ChatMessage {
 
 @Component({
   selector: 'app-root',
-  imports: [FormsModule],
+  imports: [
+    FormsModule,
+    MatButtonModule,
+    MatCardModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatInputModule,
+    MatProgressSpinnerModule,
+    MatTooltipModule
+  ],
   templateUrl: './app.html',
   styleUrl: './app.css'
 })
@@ -65,6 +81,16 @@ export class App implements OnInit {
       next: () => this.documents.update(documents => documents.filter(document => document.id !== id)),
       error: error => this.showError(error)
     });
+  }
+
+  clearChat(): void {
+    this.messages.set([]);
+    this.error = '';
+  }
+
+  askSuggestion(question: string): void {
+    this.draft = question;
+    this.sendMessage();
   }
 
   sendMessage(): void {

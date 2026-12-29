@@ -1,9 +1,30 @@
 services:
+  postgres:
+    image: pgvector/pgvector:0.8.0-pg17
+    environment:
+      POSTGRES_USER: lumera
+      POSTGRES_PASSWORD: lumera
+      POSTGRES_DB: lumera
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lumera -d lumera"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
   backend:
     image: lumera/rag-backend:latest
     ports:
       - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
     environment:
+      DATABASE_URL: jdbc:postgresql://postgres:5432/lumera
+      DATABASE_USERNAME: lumera
+      DATABASE_PASSWORD: lumera
       AI_ENABLED: "${AI_ENABLED:-false}"
       OPENAI_API_KEY: "${OPENAI_API_KEY:-local-development}"
       MISTRAL_API_KEY: "${MISTRAL_API_KEY:-local-development}"
@@ -15,3 +36,6 @@ services:
       - "4200:80"
     depends_on:
       - backend
+
+volumes:
+  pgdata:

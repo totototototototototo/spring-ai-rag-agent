@@ -4,6 +4,10 @@ server:
 spring:
   application:
     name: spring-ai-rag-agent
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/lumera}
+    username: ${DATABASE_USERNAME:lumera}
+    password: ${DATABASE_PASSWORD:lumera}
   ai:
     openai:
       api-key: ${OPENAI_API_KEY:${MISTRAL_API_KEY:local-development}}
@@ -11,6 +15,13 @@ spring:
       chat:
         options:
           model: ${AI_MODEL:gpt-4o-mini}
+    vectorstore:
+      pgvector:
+        initialize-schema: true
+        dimensions: 256
+        table-name: vector_store
+        id-type: TEXT
+        distance-type: COSINE_DISTANCE
 
 app:
   ai:

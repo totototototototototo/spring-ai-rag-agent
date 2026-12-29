@@ -1,4 +1,4 @@
-package com.lumera.rag.api;
+package com.lumera.rag.documents.api;
 
 import java.time.Instant;
 

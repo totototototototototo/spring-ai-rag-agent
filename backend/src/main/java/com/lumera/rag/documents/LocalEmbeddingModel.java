@@ -1,4 +1,4 @@
-package com.lumera.rag.document;
+package com.lumera.rag.documents;
 
 import org.springframework.ai.document.Document;
 import org.springframework.ai.embedding.Embedding;

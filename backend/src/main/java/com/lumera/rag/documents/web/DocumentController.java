@@ -1,9 +1,9 @@
-package com.lumera.rag.web;
+package com.lumera.rag.documents.web;
 
-import com.lumera.rag.api.DocumentInfo;
-import com.lumera.rag.api.SearchDocumentsRequest;
-import com.lumera.rag.api.SearchResult;
-import com.lumera.rag.document.DocumentService;
+import com.lumera.rag.documents.api.DocumentInfo;
+import com.lumera.rag.documents.api.SearchDocumentsRequest;
+import com.lumera.rag.documents.api.SearchResult;
+import com.lumera.rag.documents.DocumentService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;

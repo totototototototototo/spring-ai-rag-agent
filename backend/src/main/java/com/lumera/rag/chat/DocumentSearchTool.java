@@ -1,6 +1,6 @@
 package com.lumera.rag.chat;
 
-import com.lumera.rag.document.DocumentService;
+import com.lumera.rag.documents.DocumentService;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 import org.springframework.ai.tool.annotation.Tool;

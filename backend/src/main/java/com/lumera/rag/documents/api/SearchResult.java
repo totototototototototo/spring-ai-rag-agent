@@ -1,4 +1,4 @@
-package com.lumera.rag.api;
+package com.lumera.rag.documents.api;
 
 
 public record SearchResult(

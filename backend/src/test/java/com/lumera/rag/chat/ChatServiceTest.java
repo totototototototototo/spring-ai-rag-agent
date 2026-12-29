@@ -1,10 +1,10 @@
 package com.lumera.rag.chat;
 
-import com.lumera.rag.api.ChatRequest;
-import com.lumera.rag.api.ChatResponse;
-import com.lumera.rag.api.DocumentInfo;
-import com.lumera.rag.document.DocumentService;
-import com.lumera.rag.document.LocalEmbeddingModel;
+import com.lumera.rag.chat.api.ChatRequest;
+import com.lumera.rag.chat.api.ChatResponse;
+import com.lumera.rag.documents.api.DocumentInfo;
+import com.lumera.rag.documents.DocumentService;
+import com.lumera.rag.documents.LocalEmbeddingModel;
 import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.vectorstore.SimpleVectorStore;

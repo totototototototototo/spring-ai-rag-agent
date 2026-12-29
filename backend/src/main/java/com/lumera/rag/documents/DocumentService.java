@@ -1,7 +1,7 @@
-package com.lumera.rag.document;
+package com.lumera.rag.documents;
 
-import com.lumera.rag.api.DocumentInfo;
-import com.lumera.rag.api.SearchResult;
+import com.lumera.rag.documents.api.DocumentInfo;
+import com.lumera.rag.documents.api.SearchResult;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.text.PDFTextStripper;

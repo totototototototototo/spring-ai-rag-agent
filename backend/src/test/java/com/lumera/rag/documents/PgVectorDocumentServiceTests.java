@@ -1,7 +1,7 @@
-package com.lumera.rag.document;
+package com.lumera.rag.documents;
 
-import com.lumera.rag.api.DocumentInfo;
-import com.lumera.rag.api.SearchResult;
+import com.lumera.rag.documents.api.DocumentInfo;
+import com.lumera.rag.documents.api.SearchResult;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;

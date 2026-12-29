@@ -1,10 +1,10 @@
 package com.lumera.rag.chat;
 
-import com.lumera.rag.api.ChatRequest;
-import com.lumera.rag.api.ChatResponse;
-import com.lumera.rag.api.ChatStreamEvent;
-import com.lumera.rag.api.SearchResult;
-import com.lumera.rag.document.DocumentService;
+import com.lumera.rag.chat.api.ChatRequest;
+import com.lumera.rag.chat.api.ChatResponse;
+import com.lumera.rag.chat.api.ChatStreamEvent;
+import com.lumera.rag.documents.api.SearchResult;
+import com.lumera.rag.documents.DocumentService;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.beans.factory.annotation.Value;

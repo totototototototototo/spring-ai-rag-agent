@@ -1,4 +1,4 @@
-package com.lumera.rag.api;
+package com.lumera.rag.chat.api;
 
 import java.util.List;
 

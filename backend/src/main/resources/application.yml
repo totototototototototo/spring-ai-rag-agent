@@ -24,6 +24,7 @@ spring:
         distance-type: COSINE_DISTANCE
 
 app:
+  version: ${APP_VERSION:0.1.0}
   ai:
     enabled: ${AI_ENABLED:false}
   cors:

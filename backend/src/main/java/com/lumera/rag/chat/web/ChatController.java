@@ -1,8 +1,8 @@
-package com.lumera.rag.web;
+package com.lumera.rag.chat.web;
 
-import com.lumera.rag.api.ChatRequest;
-import com.lumera.rag.api.ChatResponse;
-import com.lumera.rag.api.ChatStreamEvent;
+import com.lumera.rag.chat.api.ChatRequest;
+import com.lumera.rag.chat.api.ChatResponse;
+import com.lumera.rag.chat.api.ChatStreamEvent;
 import com.lumera.rag.chat.ChatService;
 import jakarta.validation.Valid;
 import org.springframework.http.MediaType;

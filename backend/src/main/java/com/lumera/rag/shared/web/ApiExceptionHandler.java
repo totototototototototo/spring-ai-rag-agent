@@ -1,4 +1,4 @@
-package com.lumera.rag.web;
+package com.lumera.rag.shared.web;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;

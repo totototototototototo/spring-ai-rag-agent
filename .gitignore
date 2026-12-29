@@ -1,9 +1,12 @@
-# Java
+# Java / Gradle
+.gradle/
+build/
 target/
 *.class
 *.log
 
-# Node / Angular
+# Node / Angular / pnpm / Turborepo
+.turbo/
 node_modules/
 dist/
 .angular/
@@ -18,3 +21,5 @@ dist/
 .vscode/
 *.iml
 .DS_Store
+
+**/storybook-static

@@ -1,0 +1,172 @@
+/* ============================================================
+   Lumera Design System — Design Tokens
+   Thèmes : light (défaut) et dark
+   Inspiration : interface conversationnelle moderne (sidebar,
+   accent violet, surfaces sombres)
+   ============================================================ */
+
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+
+  /* Couleurs de marque */
+  --ls-primary: #6558f5;
+  --ls-primary-hover: #4f46e5;
+  --ls-primary-active: #4338ca;
+  --ls-primary-soft: #eeecff;
+  --ls-primary-contrast: #ffffff;
+
+  --ls-accent: #9b8cff;
+  --ls-accent-soft: #f3f1ff;
+
+  /* Surfaces */
+  --ls-surface: #ffffff;
+  --ls-surface-alt: #f8f9fc;
+  --ls-surface-sunken: #f0f1f7;
+  --ls-surface-raised: #ffffff;
+  --ls-surface-overlay: #ffffff;
+
+  /* Texte */
+  --ls-text-primary: #101828;
+  --ls-text-secondary: #475467;
+  --ls-text-muted: #667085;
+  --ls-text-disabled: #98a2b3;
+  --ls-text-on-primary: #ffffff;
+
+  /* Bordures */
+  --ls-border: #e4e7ec;
+  --ls-border-strong: #d0d5dd;
+  --ls-border-focus: #6558f5;
+
+  /* États */
+  --ls-success: #12b76a;
+  --ls-success-soft: #e8f9f0;
+  --ls-warning: #f79009;
+  --ls-warning-soft: #fef4e6;
+  --ls-danger: #d92d20;
+  --ls-danger-soft: #fef3f2;
+  --ls-info: #2e90fa;
+  --ls-info-soft: #eff8ff;
+
+  /* Ombres */
+  --ls-shadow-sm: 0 1px 2px rgb(16 24 40 / 6%);
+  --ls-shadow-md: 0 4px 12px rgb(16 24 40 / 8%);
+  --ls-shadow-lg: 0 12px 32px rgb(16 24 40 / 10%);
+  --ls-shadow-xl: 0 20px 50px rgb(16 24 40 / 8%);
+  --ls-shadow-glow: 0 0 0 4px rgb(101 88 245 / 15%);
+
+  /* Rayons */
+  --ls-radius-sm: 8px;
+  --ls-radius-md: 12px;
+  --ls-radius-lg: 16px;
+  --ls-radius-xl: 22px;
+  --ls-radius-full: 999px;
+
+  /* Espacements */
+  --ls-space-1: 4px;
+  --ls-space-2: 8px;
+  --ls-space-3: 12px;
+  --ls-space-4: 16px;
+  --ls-space-5: 20px;
+  --ls-space-6: 24px;
+  --ls-space-8: 32px;
+
+  /* Typo */
+  --ls-font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --ls-font-size-xs: 0.72rem;
+  --ls-font-size-sm: 0.82rem;
+  --ls-font-size-md: 0.9rem;
+  --ls-font-size-lg: 1rem;
+  --ls-font-size-xl: 1.25rem;
+  --ls-font-size-2xl: 1.5rem;
+  --ls-font-size-3xl: 1.8rem;
+
+  /* Z-index */
+  --ls-z-dropdown: 1000;
+  --ls-z-sticky: 1020;
+  --ls-z-modal: 1050;
+  --ls-z-toast: 1080;
+  --ls-z-tooltip: 1090;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  /* Couleurs de marque */
+  --ls-primary: #8b7cff;
+  --ls-primary-hover: #a394ff;
+  --ls-primary-active: #b5aaff;
+  --ls-primary-soft: rgb(139 124 255 / 16%);
+  --ls-primary-contrast: #0d0b1e;
+
+  --ls-accent: #b5aaff;
+  --ls-accent-soft: rgb(181 170 255 / 12%);
+
+  /* Surfaces */
+  --ls-surface: #17161f;
+  --ls-surface-alt: #1e1d29;
+  --ls-surface-sunken: #121119;
+  --ls-surface-raised: #232232;
+  --ls-surface-overlay: #2a2939;
+
+  /* Texte */
+  --ls-text-primary: #f2f0fa;
+  --ls-text-secondary: #b8b4cc;
+  --ls-text-muted: #8a86a3;
+  --ls-text-disabled: #5a5775;
+  --ls-text-on-primary: #0d0b1e;
+
+  /* Bordures */
+  --ls-border: #2e2c42;
+  --ls-border-strong: #3d3a58;
+  --ls-border-focus: #8b7cff;
+
+  /* États */
+  --ls-success: #3ddc97;
+  --ls-success-soft: rgb(61 220 151 / 12%);
+  --ls-warning: #fdb022;
+  --ls-warning-soft: rgb(253 176 34 / 12%);
+  --ls-danger: #f97066;
+  --ls-danger-soft: rgb(249 112 102 / 12%);
+  --ls-info: #53b1fd;
+  --ls-info-soft: rgb(83 177 253 / 12%);
+
+  /* Ombres */
+  --ls-shadow-sm: 0 1px 2px rgb(0 0 0 / 30%);
+  --ls-shadow-md: 0 4px 12px rgb(0 0 0 / 40%);
+  --ls-shadow-lg: 0 12px 32px rgb(0 0 0 / 50%);
+  --ls-shadow-xl: 0 20px 50px rgb(0 0 0 / 60%);
+  --ls-shadow-glow: 0 0 0 4px rgb(139 124 255 / 20%);
+
+  /* Rayons, espacements, typo, z-index : identiques au thème light */
+}
+
+/* ------------------------------------------------------------
+   Sidebar — toujours sombre, indépendant du thème clair/sombre
+   (reprise du pattern « workspace IA » : rail de navigation sombre)
+   ------------------------------------------------------------ */
+:root {
+  --ls-sidebar-bg: linear-gradient(165deg, #1c1933 0%, #14112a 55%, #100e22 100%);
+  --ls-sidebar-surface: #241f45;
+  --ls-sidebar-surface-hover: #2d2757;
+  --ls-sidebar-text: #ece9fb;
+  --ls-sidebar-text-muted: #a49ecb;
+  --ls-sidebar-border: #322c58;
+  --ls-sidebar-active: #6366f1;
+  --ls-sidebar-active-soft: rgb(99 102 241 / 22%);
+  --ls-sidebar-glow: 0 0 24px rgb(99 102 241 / 35%);
+}
+
+/* Base commune */
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: var(--ls-font-family);
+  font-size: var(--ls-font-size-md);
+  color: var(--ls-text-primary);
+  background: var(--ls-surface-sunken);
+  -webkit-font-smoothing: antialiased;
+}

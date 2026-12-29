@@ -1,0 +1,288 @@
+<div class="shell" [class.with-activity]="view() === 'chat'">
+  <!-- ===== Sidebar (toujours sombre) ===== -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">L</div>
+      <div class="brand-text">
+        <strong>Lumera</strong>
+        <span>Votre assistant intelligent</span>
+      </div>
+    </div>
+
+    <button class="new-chat" (click)="clearChat(); setView('chat')">
+      <span class="new-chat-icon">＋</span> Nouveau chat
+      <kbd>⌘N</kbd>
+    </button>
+
+    <nav class="nav">
+      <ls-nav-item label="Conversation" icon="💬" [active]="view() === 'chat'" (activated)="setView('chat')" />
+      <ls-nav-item label="Documents" icon="📄" [active]="view() === 'documents'" (activated)="setView('documents')">
+        <ls-badge navBadge tone="neutral">{{ documents().length }}</ls-badge>
+      </ls-nav-item>
+      <ls-nav-item label="Administration" icon="⚙️" [active]="view() === 'admin'" (activated)="setView('admin')" />
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="workspace">
+        <span class="workspace-icon">▦</span>
+        <div class="workspace-meta">
+          <strong>Espace Lumera</strong>
+          <span class="workspace-status"><i class="dot"></i> En ligne</span>
+        </div>
+      </div>
+
+      <button class="theme-toggle" (click)="toggleTheme()">
+        {{ isDark ? '☀️ Thème clair' : '🌙 Thème sombre' }}
+      </button>
+
+      <div class="user">
+        <ls-avatar [name]="auth.authenticated() ? (auth.username() || 'Utilisateur') : 'Invité'" />
+        <div class="user-meta">
+          <strong>{{ auth.authenticated() ? (auth.username() || 'Utilisateur') : 'Invité' }}</strong>
+          <span>{{ auth.isAdmin() ? 'Administrateur' : 'Utilisateur' }}</span>
+        </div>
+        @if (auth.authenticated()) {
+          <button class="user-action" (click)="auth.logout()" title="Se déconnecter">⏻</button>
+        } @else {
+          <button class="user-action" (click)="auth.login()" title="Se connecter">→</button>
+        }
+      </div>
+      @if (!auth.authenticated()) {
+        <button class="login-banner" (click)="auth.login()">Se connecter via Keycloak (SSO)</button>
+      }
+    </div>
+  </aside>
+
+  <!-- ===== Colonne centrale ===== -->
+  <main class="main">
+    @if (error) {
+      <div class="error-banner">{{ error }}</div>
+    }
+
+    @if (view() === 'chat') {
+      <section class="chat-view">
+        <header class="view-header">
+          <div>
+            <h2>Conversation</h2>
+            <p>Discutez avec votre agent, explorez, créez…</p>
+          </div>
+          <div class="header-actions">
+            <button class="icon-btn" (click)="toggleTheme()" title="Changer de thème">
+              {{ isDark ? '☀️' : '🌙' }}
+            </button>
+            <button class="icon-btn notif" title="Notifications">
+              🔔<span class="notif-badge">3</span>
+            </button>
+          </div>
+        </header>
+
+        <div class="messages">
+          @for (message of messages(); track $index) {
+            <ls-message [role]="message.role" [timestamp]="message.timestamp">
+              <ls-avatar
+                messageAvatar
+                [name]="message.role === 'user' ? (auth.username() || 'Toi') : 'Lumera'"
+                [primary]="message.role === 'user'"
+              />
+              <div class="bubble-content">
+                @if (message.role === 'assistant' && message.streaming) {
+                  <ls-badge tone="primary" class="streaming-badge">Analyse en cours…</ls-badge>
+                }
+                <p class="bubble-text">{{ message.content }}@if (message.streaming) {<span class="caret">▍</span>}</p>
+                @if (message.sources.length) {
+                  <details class="sources">
+                    <summary>{{ message.sources.length }} source(s)</summary>
+                    <ul>
+                      @for (source of message.sources; track $index) {
+                        <li><strong>{{ source.filename }}</strong> — {{ source.content }}</li>
+                      }
+                    </ul>
+                  </details>
+                }
+              </div>
+            </ls-message>
+          } @empty {
+            <div class="hero">
+              <div class="hero-icon">✦</div>
+              <h2>Bonjour {{ auth.username() || 'Ali' }} ! <span class="wave">👋</span></h2>
+              <p>Je suis votre agent IA. Comment puis-je vous aider aujourd'hui ?</p>
+              <div class="hero-chips">
+                <ls-chip label="Analyser un document" icon="⚡" (activated)="askSuggestion('Analyse mon dernier document')" />
+                <ls-chip label="Créer un rapport" icon="📊" (activated)="askSuggestion('Crée un rapport à partir de mes documents')" />
+                <ls-chip label="Générer du code" icon="</>" (activated)="askSuggestion('Génère du code à partir de mes documents')" />
+                <ls-chip label="Rechercher des infos" icon="🔍" (activated)="askSuggestion('Quelles infos contenez-vous ?')" />
+              </div>
+            </div>
+          }
+        </div>
+
+        <form class="composer" (ngSubmit)="sendMessage()">
+          <div class="composer-box">
+            <span class="composer-attach">📎</span>
+            <ls-input
+              placeholder="Posez votre question ou demandez une action…"
+              [(ngModel)]="draft"
+              name="message"
+              class="composer-input"
+            />
+            <button class="send-btn" type="submit" [disabled]="!draft.trim() || chatting" title="Envoyer">
+              ➤
+            </button>
+          </div>
+          <div class="composer-chips">
+            <ls-chip label="Joindre un fichier" icon="📎" />
+            <ls-chip label="Choisir un agent" icon="✨" />
+            <ls-chip label="Exemples" icon="💡" />
+          </div>
+        </form>
+      </section>
+    }
+
+    @if (view() === 'documents') {
+      <section class="documents-view">
+        <header class="view-header">
+          <div>
+            <h2>Base de connaissances</h2>
+            <p>Importez des documents PDF, TXT ou MD.</p>
+          </div>
+          <ls-badge tone="primary">{{ documents().length }} document(s)</ls-badge>
+        </header>
+
+        <ls-card title="Importer un document">
+          <label class="dropzone" [class.has-file]="selectedFile">
+            <input type="file" accept=".pdf,.txt,.md,.text" (change)="onFileSelected($event)" />
+            <strong>{{ selectedFile ? selectedFile.name : 'Choisissez un document' }}</strong>
+            <span>PDF, TXT ou MD</span>
+          </label>
+          <ls-button variant="primary" (clicked)="upload()" [disabled]="!selectedFile || uploading">
+            {{ uploading ? 'Import en cours…' : 'Importer' }}
+          </ls-button>
+        </ls-card>
+
+        <ls-card title="Documents indexés">
+          <div class="document-list">
+            @for (document of documents(); track document.id) {
+              <div class="document-item">
+                <div class="file-icon">📄</div>
+                <div class="document-meta">
+                  <strong>{{ document.filename }}</strong>
+                  <span>{{ document.chunks }} passage(s) indexé(s)</span>
+                </div>
+                <ls-button variant="ghost" size="sm" (clicked)="deleteDocument(document.id)">Supprimer</ls-button>
+              </div>
+            } @empty {
+              <div class="empty-state">Aucun document pour le moment.</div>
+            }
+          </div>
+        </ls-card>
+      </section>
+    }
+
+    @if (view() === 'admin') {
+      <section class="admin-view">
+        <header class="view-header">
+          <div>
+            <h2>Administration</h2>
+            <p>Supervision et identité (SSO Keycloak).</p>
+          </div>
+        </header>
+
+        <div class="admin-grid">
+          <ls-card title="Identité">
+            @if (adminMe(); as me) {
+              <div class="admin-me">
+                <ls-avatar [name]="me.username" [primary]="true" size="lg" />
+                <div>
+                  <strong>{{ me.username }}</strong>
+                  <div class="roles">
+                    @for (role of me.roles; track role) {
+                      <ls-badge tone="primary">{{ role }}</ls-badge>
+                    }
+                  </div>
+                </div>
+              </div>
+            } @else {
+              <p class="muted">Identité indisponible.</p>
+            }
+          </ls-card>
+
+          <ls-card title="Statistiques">
+            @if (adminStats(); as stats) {
+              <div class="stats">
+                <div><strong>{{ stats.documentsCount }}</strong><span>documents</span></div>
+                <div><strong>{{ stats.version }}</strong><span>version</span></div>
+              </div>
+            } @else {
+              <p class="muted">Statistiques indisponibles.</p>
+            }
+          </ls-card>
+        </div>
+      </section>
+    }
+  </main>
+
+  <!-- ===== Panneau activité agent (vue chat) ===== -->
+  @if (view() === 'chat') {
+    <aside class="activity-panel">
+      <header class="panel-header">
+        <h3>Activité de l'agent</h3>
+        @if (chatting) {
+          <ls-badge tone="success">● En cours</ls-badge>
+        } @else {
+          <ls-badge tone="neutral">Au repos</ls-badge>
+        }
+      </header>
+
+      <div class="panel-section">
+        <div class="section-title">Timeline</div>
+        @if (activitySteps().length) {
+          @for (step of activitySteps(); track $index) {
+            <ls-activity-item [title]="step.title" [subtitle]="step.subtitle" [status]="step.status" [time]="step.time" />
+          }
+        } @else {
+          <p class="muted small">Lancez une conversation pour voir l'activité de l'agent.</p>
+        }
+      </div>
+
+      @if (lastSources().length) {
+        <div class="panel-section">
+          <div class="section-title">Outils utilisés ({{ lastSources().length }})</div>
+          @for (source of lastSources(); track $index) {
+            <div class="tool-item">
+              <span class="tool-icon">🔎</span>
+              <div class="tool-meta">
+                <strong>search_documents</strong>
+                <span>{{ source.filename }}</span>
+              </div>
+              <span class="tool-check">✓</span>
+            </div>
+          }
+        </div>
+      }
+
+      @if (documents().length) {
+        <div class="panel-section">
+          <div class="section-title">Artefacts</div>
+          @for (document of documents(); track document.id) {
+            <div class="tool-item">
+              <span class="tool-icon">📄</span>
+              <div class="tool-meta">
+                <strong>{{ document.filename }}</strong>
+                <span>{{ document.chunks }} passage(s)</span>
+              </div>
+              <span class="tool-check">⬇</span>
+            </div>
+          }
+        </div>
+      }
+
+      <div class="panel-section">
+        <div class="section-title">Actions rapides</div>
+        <div class="quick-actions">
+          <ls-button variant="secondary" size="sm" (clicked)="clearChat()">Nouvelle</ls-button>
+          <ls-button variant="secondary" size="sm" (clicked)="setView('documents')">Documents</ls-button>
+        </div>
+      </div>
+    </aside>
+  }
+</div>

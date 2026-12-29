@@ -1,0 +1,8 @@
+{
+  "name": "rag-backend",
+  "private": true,
+  "scripts": {
+    "build": "./gradlew bootJar",
+    "test": "./gradlew test"
+  }
+}

@@ -1,0 +1,213 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+env:
+  JAVA_VERSION: "25"
+  NODE_VERSION: "22"
+  # Branche courante : head_ref pour une PR, ref_name pour un push.
+  # Utilisée pour persister les caches Gradle par branche.
+  BRANCH: ${{ github.head_ref || github.ref_name }}
+
+jobs:
+  # ==================== PHASE BUILD ====================
+  build_backend:
+    name: Build backend
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 25
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: gradle
+
+      - name: Cache Gradle build cache (par branche)
+        uses: actions/cache@v4
+        with:
+          path: ~/.gradle/caches/build-cache-1
+          key: gradle-build-${{ runner.os }}-${{ env.BRANCH }}-${{ hashFiles('**/*.gradle', '**/gradle.lockfile') }}
+          restore-keys: |
+            gradle-build-${{ runner.os }}-${{ env.BRANCH }}-
+            gradle-build-${{ runner.os }}-
+
+      - name: Build backend (bootJar)
+        working-directory: backend
+        run: ./gradlew bootJar
+
+      - name: Upload backend jar
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-jar
+          path: backend/build/libs/*.jar
+
+  build_front:
+    name: Build frontend
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build frontend
+        run: pnpm --filter lumera-rag-frontend build
+
+      - name: Upload frontend dist
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-dist
+          path: frontend/dist
+
+  # ==================== PHASE CHECK ====================
+  check_backend:
+    name: Check backend (tests)
+    needs: [build_backend, build_front]
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:0.8.0-pg17
+        env:
+          POSTGRES_USER: lumera
+          POSTGRES_PASSWORD: lumera
+          POSTGRES_DB: lumera
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U lumera -d lumera"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 25
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: gradle
+
+      - name: Cache Gradle build cache (par branche)
+        uses: actions/cache@v4
+        with:
+          path: ~/.gradle/caches/build-cache-1
+          key: gradle-build-${{ runner.os }}-${{ env.BRANCH }}-${{ hashFiles('**/*.gradle', '**/gradle.lockfile') }}
+          restore-keys: |
+            gradle-build-${{ runner.os }}-${{ env.BRANCH }}-
+            gradle-build-${{ runner.os }}-
+
+      - name: Test backend
+        working-directory: backend
+        run: ./gradlew test
+
+  check_front:
+    name: Check frontend (tests)
+    needs: [build_backend, build_front]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Test frontend
+        run: pnpm --filter lumera-rag-frontend test
+        env:
+          CHROME_BIN: /usr/bin/google-chrome
+
+  # ==================== PHASE ARTIFACT ====================
+  artifact:
+    name: Build images
+    needs: [check_backend, check_front]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 25
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: gradle
+
+      - name: Cache Gradle build cache (par branche)
+        uses: actions/cache@v4
+        with:
+          path: ~/.gradle/caches/build-cache-1
+          key: gradle-build-${{ runner.os }}-${{ env.BRANCH }}-${{ hashFiles('**/*.gradle', '**/gradle.lockfile') }}
+          restore-keys: |
+            gradle-build-${{ runner.os }}-${{ env.BRANCH }}-
+            gradle-build-${{ runner.os }}-
+
+      - name: Cache Jib image layers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/jib
+          key: jib-${{ runner.os }}-${{ hashFiles('backend/build.gradle') }}
+          restore-keys: jib-${{ runner.os }}-
+
+      - name: Build backend image with Jib
+        working-directory: backend
+        run: ./gradlew jibDockerBuild
+
+      - name: Build frontend image with Buildx cache
+        run: |
+          docker buildx build \
+            --cache-from type=gha \
+            --cache-to type=gha,mode=max \
+            --load \
+            -t lumera/rag-frontend:latest \
+            -f frontend/Dockerfile \
+            .
+
+      - name: Check minimal image sizes
+        run: |
+          backend_size=$(docker image inspect lumera/rag-backend:latest --format='{{.Size}}')
+          frontend_size=$(docker image inspect lumera/rag-frontend:latest --format='{{.Size}}')
+          echo "Backend image: $backend_size bytes"
+          echo "Frontend image: $frontend_size bytes"
+          test "$backend_size" -le 450000000
+          test "$frontend_size" -le 128000000
+
+      - name: Save images
+        run: |
+          docker save lumera/rag-backend:latest -o /tmp/rag-backend.tar
+          docker save lumera/rag-frontend:latest -o /tmp/rag-frontend.tar
+
+      - name: Upload images
+        uses: actions/upload-artifact@v4
+        with:
+          name: docker-images
+          path: |
+            /tmp/rag-backend.tar
+            /tmp/rag-frontend.tar

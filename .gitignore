@@ -1,9 +1,11 @@
-# Java
+# Java / Gradle
+.gradle/
+build/
 target/
 *.class
 *.log
 
-# Node / Angular
+# Node / Angular / pnpm
 node_modules/
 dist/
 .angular/

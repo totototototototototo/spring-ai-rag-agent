@@ -47,8 +47,6 @@ dependencies {
 tasks.withType(JavaCompile).configureEach {
     options.errorprone {
         enabled = true
-        disableWarningsInGeneratedCode = true
-        excludePaths = '.*/build/.*'
         errorproneArgs.addAll([
             // On ne garde que NullAway (détection de nullabilité)
             '-XepDisableAllChecks',

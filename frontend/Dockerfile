@@ -9,6 +9,6 @@ COPY frontend/ frontend/
 RUN pnpm --filter lumera-rag-frontend build
 
 FROM nginx:1.27-alpine
-COPY nginx.conf /etc/nginx/conf.d/default.conf
-COPY --from=build /app/dist/frontend/browser /usr/share/nginx/html
+COPY frontend/nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=build /app/frontend/dist/frontend/browser /usr/share/nginx/html
 EXPOSE 80

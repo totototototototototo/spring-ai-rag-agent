@@ -9,7 +9,7 @@ export type LsButtonSize = 'sm' | 'md' | 'lg';
   host: {
     '[class]': 'hostClasses()',
     '[attr.type]': 'type()',
-    '[disabled]': 'disabled()',
+    '[attr.disabled]': 'disabled() ? true : null',
     '(click)': 'onClick($event)'
   },
   template: `

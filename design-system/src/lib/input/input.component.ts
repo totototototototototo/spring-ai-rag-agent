@@ -22,7 +22,7 @@ import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
         class="ls-input"
         [type]="type()"
         [placeholder]="placeholder()"
-        [disabled]="disabled()"
+        [disabled]="disabled"
         [value]="value"
         (input)="onInput($event)"
         (blur)="onTouched()"

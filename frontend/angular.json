@@ -25,6 +25,7 @@
               }
             ],
             "styles": [
+              "../design-system/tokens/themes.css",
               "src/styles.css"
             ]
           },

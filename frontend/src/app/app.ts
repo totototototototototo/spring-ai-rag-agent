@@ -1,40 +1,47 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatIconModule } from '@angular/material/icon';
-import { MatInputModule } from '@angular/material/input';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { MatTooltipModule } from '@angular/material/tooltip';
+import {
+  LsAvatarComponent,
+  LsBadgeComponent,
+  LsButtonComponent,
+  LsCardComponent,
+  LsInputComponent
+} from '@lumera/design-system';
 import { DocumentInfo, RagApiService, SearchResult } from './rag-api.service';
+import { Theme, ThemeService } from './theme.service';
 
 interface ChatMessage {
   role: 'user' | 'assistant';
   content: string;
   sources: SearchResult[];
+  streaming?: boolean;
 }
+
+type View = 'chat' | 'documents' | 'admin';
 
 @Component({
   selector: 'app-root',
   imports: [
     FormsModule,
-    MatButtonModule,
-    MatCardModule,
-    MatFormFieldModule,
-    MatIconModule,
-    MatInputModule,
-    MatProgressSpinnerModule,
-    MatTooltipModule
+    LsAvatarComponent,
+    LsBadgeComponent,
+    LsButtonComponent,
+    LsCardComponent,
+    LsInputComponent
   ],
   templateUrl: './app.html',
   styleUrl: './app.css'
 })
 export class App implements OnInit {
   private readonly api = inject(RagApiService);
+  protected readonly themeService = inject(ThemeService);
 
+  protected readonly view = signal<View>('chat');
   protected readonly documents = signal<DocumentInfo[]>([]);
   protected readonly messages = signal<ChatMessage[]>([]);
+  protected readonly adminStats = signal<{ documentsCount: number; version: string } | null>(null);
+  protected readonly adminMe = signal<{ username: string; roles: string[] } | null>(null);
+
   protected draft = '';
   protected selectedFile: File | null = null;
   protected uploading = false;
@@ -45,10 +52,40 @@ export class App implements OnInit {
     this.loadDocuments();
   }
 
+  setView(view: View): void {
+    this.view.set(view);
+    this.error = '';
+    if (view === 'documents') {
+      this.loadDocuments();
+    }
+    if (view === 'admin') {
+      this.loadAdmin();
+    }
+  }
+
+  get isDark(): boolean {
+    return this.themeService.theme() === 'dark';
+  }
+
+  toggleTheme(): void {
+    this.themeService.toggle();
+  }
+
   loadDocuments(): void {
     this.api.listDocuments().subscribe({
       next: documents => this.documents.set(documents),
       error: error => this.showError(error)
+    });
+  }
+
+  loadAdmin(): void {
+    this.api.adminStats().subscribe({
+      next: stats => this.adminStats.set(stats),
+      error: () => this.adminStats.set(null)
+    });
+    this.api.adminMe().subscribe({
+      next: me => this.adminMe.set(me),
+      error: () => this.adminMe.set(null)
     });
   }
 
@@ -78,7 +115,7 @@ export class App implements OnInit {
 
   deleteDocument(id: string): void {
     this.api.deleteDocument(id).subscribe({
-      next: () => this.documents.update(documents => documents.filter(document => document.id !== id)),
+      next: () => this.documents.update(documents => documents.filter(d => d.id !== id)),
       error: error => this.showError(error)
     });
   }
@@ -90,10 +127,10 @@ export class App implements OnInit {
 
   askSuggestion(question: string): void {
     this.draft = question;
-    this.sendMessage();
+    void this.sendMessage();
   }
 
-  sendMessage(): void {
+  async sendMessage(): Promise<void> {
     const message = this.draft.trim();
     if (!message || this.chatting) {
       return;
@@ -102,19 +139,44 @@ export class App implements OnInit {
     this.draft = '';
     this.chatting = true;
     this.error = '';
-    this.api.chat(message).subscribe({
-      next: response => {
-        this.messages.update(messages => [
-          ...messages,
-          { role: 'assistant', content: response.answer, sources: response.sources }
-        ]);
-        this.chatting = false;
-      },
-      error: error => {
-        this.showError(error);
-        this.chatting = false;
+
+    const assistantIndex = this.messages().length;
+    this.messages.update(messages => [
+      ...messages,
+      { role: 'assistant', content: '', sources: [], streaming: true }
+    ]);
+
+    try {
+      for await (const event of this.api.streamChat(message)) {
+        if (event.type === 'sources' && event.sources) {
+          this.patchMessage(assistantIndex, { sources: event.sources });
+        } else if (event.type === 'delta' && event.delta) {
+          this.appendDelta(assistantIndex, event.delta);
+        } else if (event.type === 'error') {
+          this.error = event.delta ?? 'Erreur du stream';
+        } else if (event.type === 'done') {
+          this.patchMessage(assistantIndex, { streaming: false });
+        }
       }
-    });
+    } catch (error) {
+      this.error = error instanceof Error ? error.message : 'Erreur réseau';
+      this.patchMessage(assistantIndex, { streaming: false });
+    } finally {
+      this.chatting = false;
+      this.patchMessage(assistantIndex, { streaming: false });
+    }
+  }
+
+  private appendDelta(index: number, delta: string): void {
+    this.messages.update(messages =>
+      messages.map((m, i) => (i === index ? { ...m, content: m.content + delta } : m))
+    );
+  }
+
+  private patchMessage(index: number, patch: Partial<ChatMessage>): void {
+    this.messages.update(messages =>
+      messages.map((m, i) => (i === index ? { ...m, ...patch } : m))
+    );
   }
 
   private showError(error: unknown): void {

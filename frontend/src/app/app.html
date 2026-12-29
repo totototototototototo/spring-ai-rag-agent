@@ -1,137 +1,191 @@
-<main class="app-shell">
-  <header class="topbar">
+<div class="shell">
+  <aside class="sidebar">
     <div class="brand">
-      <div class="brand-mark"><mat-icon>auto_awesome</mat-icon></div>
-      <div>
-        <h1>Lumera</h1>
-        <p>Knowledge agent</p>
+      <div class="brand-mark">L</div>
+      <div class="brand-text">
+        <strong>Lumera</strong>
+        <span>RAG workspace</span>
       </div>
     </div>
-    <div class="topbar-actions">
-      <span class="status-pill"><span class="status-dot"></span> Spring AI · pgvector</span>
-      <button mat-stroked-button type="button" (click)="clearChat()">
-        <mat-icon>add</mat-icon>
-        Nouvelle conversation
+
+    <ls-button variant="primary" size="md" class="new-chat" (clicked)="clearChat(); setView('chat')">
+      + Nouvelle conversation
+    </ls-button>
+
+    <nav class="nav">
+      <button class="nav-item" [class.active]="view() === 'chat'" (click)="setView('chat')">
+        <span class="nav-icon">💬</span> Conversation
       </button>
-    </div>
-  </header>
+      <button class="nav-item" [class.active]="view() === 'documents'" (click)="setView('documents')">
+        <span class="nav-icon">📄</span> Documents
+        <ls-badge tone="neutral">{{ documents().length }}</ls-badge>
+      </button>
+      <button class="nav-item" [class.active]="view() === 'admin'" (click)="setView('admin')">
+        <span class="nav-icon">⚙️</span> Administration
+      </button>
+    </nav>
 
-  <section class="hero">
-    <div>
-      <p class="eyebrow">RAG workspace</p>
-      <h2>Pose des questions à tes documents.</h2>
-      <p>Importe une base de connaissances, puis discute avec un agent qui cite ses sources.</p>
-    </div>
-    <div class="hero-stats">
-      <div><strong>{{ documents().length }}</strong><span>documents</span></div>
-      <div><strong>{{ messages().length }}</strong><span>messages</span></div>
-    </div>
-  </section>
-
-  <div class="workspace">
-    <mat-card class="panel knowledge-panel" appearance="outlined">
-      <div class="panel-header">
-        <div><mat-icon>folder_open</mat-icon><h3>Base de connaissances</h3></div>
-        <span class="count">{{ documents().length }}</span>
+    <div class="sidebar-footer">
+      <button class="theme-toggle" (click)="toggleTheme()" [title]="isDark ? 'Passer en clair' : 'Passer en sombre'">
+        {{ isDark ? '☀️ Clair' : '🌙 Sombre' }}
+      </button>
+      <div class="user">
+        <ls-avatar name="Ali Kaidi" />
+        <div class="user-meta">
+          <strong>Ali Kaidi</strong>
+          <span>Utilisateur</span>
+        </div>
       </div>
+    </div>
+  </aside>
 
-      <label class="dropzone" [class.has-file]="selectedFile">
-        <input type="file" accept=".pdf,.txt,.md,.text" (change)="onFileSelected($event)" />
-        <mat-icon>upload_file</mat-icon>
-        <strong>{{ selectedFile ? selectedFile.name : 'Choisis un document' }}</strong>
-        <span>PDF, TXT ou MD</span>
-      </label>
-      <button mat-flat-button color="primary" class="upload-button" type="button" (click)="upload()" [disabled]="!selectedFile || uploading">
-        @if (uploading) {
-          <mat-spinner diameter="18"></mat-spinner>
-        } @else {
-          <mat-icon>cloud_upload</mat-icon>
-        }
-        {{ uploading ? 'Import en cours…' : 'Importer' }}
-      </button>
+  <main class="main">
+    @if (error) {
+      <div class="error-banner">{{ error }}</div>
+    }
 
-      <div class="document-list">
-        @for (document of documents(); track document.id) {
-          <div class="document-item">
-            <div class="file-icon"><mat-icon>description</mat-icon></div>
-            <div class="document-meta">
-              <strong>{{ document.filename }}</strong>
-              <span>{{ document.chunks }} passage(s) indexé(s)</span>
+    @if (view() === 'chat') {
+      <section class="chat-view">
+        <header class="view-header">
+          <div>
+            <h2>Conversation</h2>
+            <p>Discutez avec votre agent sur vos documents.</p>
+          </div>
+          <ls-badge tone="success">● En ligne</ls-badge>
+        </header>
+
+        <div class="messages">
+          @for (message of messages(); track $index) {
+            <article class="message" [class.user]="message.role === 'user'">
+              <ls-avatar [name]="message.role === 'user' ? 'Toi' : 'Lumera'" [primary]="message.role === 'user'" />
+              <div class="bubble">
+                <strong>{{ message.role === 'user' ? 'Toi' : 'Lumera' }}</strong>
+                <p>{{ message.content }}@if (message.streaming) {<span class="caret">▍</span>}</p>
+                @if (message.sources.length) {
+                  <details class="sources">
+                    <summary>{{ message.sources.length }} source(s)</summary>
+                    <ul>
+                      @for (source of message.sources; track $index) {
+                        <li>
+                          <strong>{{ source.filename }}</strong>
+                          <p>{{ source.content }}</p>
+                        </li>
+                      }
+                    </ul>
+                  </details>
+                }
+              </div>
+            </article>
+          } @empty {
+            <div class="welcome">
+              <div class="welcome-icon">L</div>
+              <h3>Bonjour, je suis Lumera.</h3>
+              <p>Importez un document puis posez une question dessus.</p>
+              <div class="suggestions">
+                <ls-button variant="secondary" size="sm" (clicked)="askSuggestion('Résume mes documents')">Résume mes documents</ls-button>
+                <ls-button variant="secondary" size="sm" (clicked)="askSuggestion('Quels sont les points clés ?')">Points clés</ls-button>
+              </div>
             </div>
-            <button mat-icon-button color="warn" type="button" (click)="deleteDocument(document.id)" matTooltip="Supprimer">
-              <mat-icon>delete_outline</mat-icon>
-            </button>
-          </div>
-        } @empty {
-          <div class="empty-state">
-            <mat-icon>inventory_2</mat-icon>
-            <p>Aucun document pour le moment.</p>
-          </div>
-        }
-      </div>
-    </mat-card>
+          }
+          @if (chatting && messages().length === 0) {
+            <div class="thinking">Lumera recherche dans pgvector…</div>
+          }
+        </div>
 
-    <mat-card class="panel chat-panel" appearance="outlined">
-      <div class="panel-header chat-header">
-        <div><mat-icon>forum</mat-icon><h3>Conversation</h3></div>
-        @if (messages().length) {
-          <button mat-button type="button" (click)="clearChat()"><mat-icon>refresh</mat-icon> Réinitialiser</button>
-        }
-      </div>
+        <form class="composer" (ngSubmit)="sendMessage()">
+          <ls-input
+            placeholder="Ex : Quels sont les points clés ?"
+            [(ngModel)]="draft"
+            name="message"
+            class="composer-input"
+          />
+          <ls-button variant="primary" type="submit" [disabled]="!draft.trim() || chatting">
+            Envoyer
+          </ls-button>
+        </form>
+      </section>
+    }
 
-      <div class="messages">
-        @for (message of messages(); track $index) {
-          <article class="message" [class.user]="message.role === 'user'">
-            <div class="avatar">{{ message.role === 'user' ? 'Toi' : 'L' }}</div>
-            <div class="bubble">
-              <strong>{{ message.role === 'user' ? 'Toi' : 'Lumera' }}</strong>
-              <p>{{ message.content }}</p>
-              @if (message.sources.length) {
-                <details class="sources">
-                  <summary><mat-icon>source</mat-icon> {{ message.sources.length }} source(s)</summary>
-                  <ul>
-                    @for (source of message.sources; track $index) {
-                      <li>
-                        <strong>{{ source.filename }}</strong>
-                        <p>{{ source.content }}</p>
-                      </li>
+    @if (view() === 'documents') {
+      <section class="documents-view">
+        <header class="view-header">
+          <div>
+            <h2>Base de connaissances</h2>
+            <p>Importez des documents PDF, TXT ou MD.</p>
+          </div>
+          <ls-badge tone="primary">{{ documents().length }} document(s)</ls-badge>
+        </header>
+
+        <ls-card title="Importer un document">
+          <label class="dropzone" [class.has-file]="selectedFile">
+            <input type="file" accept=".pdf,.txt,.md,.text" (change)="onFileSelected($event)" />
+            <strong>{{ selectedFile ? selectedFile.name : 'Choisissez un document' }}</strong>
+            <span>PDF, TXT ou MD</span>
+          </label>
+          <ls-button variant="primary" (clicked)="upload()" [disabled]="!selectedFile || uploading">
+            {{ uploading ? 'Import en cours…' : 'Importer' }}
+          </ls-button>
+        </ls-card>
+
+        <ls-card title="Documents indexés">
+          <div class="document-list">
+            @for (document of documents(); track document.id) {
+              <div class="document-item">
+                <div class="file-icon">📄</div>
+                <div class="document-meta">
+                  <strong>{{ document.filename }}</strong>
+                  <span>{{ document.chunks }} passage(s) indexé(s)</span>
+                </div>
+                <ls-button variant="ghost" size="sm" (clicked)="deleteDocument(document.id)">Supprimer</ls-button>
+              </div>
+            } @empty {
+              <div class="empty-state">Aucun document pour le moment.</div>
+            }
+          </div>
+        </ls-card>
+      </section>
+    }
+
+    @if (view() === 'admin') {
+      <section class="admin-view">
+        <header class="view-header">
+          <div>
+            <h2>Administration</h2>
+            <p>Supervision et identité (SSO Keycloak).</p>
+          </div>
+        </header>
+
+        <div class="admin-grid">
+          <ls-card title="Identité">
+            @if (adminMe(); as me) {
+              <div class="admin-me">
+                <ls-avatar [name]="me.username" [primary]="true" size="lg" />
+                <div>
+                  <strong>{{ me.username }}</strong>
+                  <div class="roles">
+                    @for (role of me.roles; track role) {
+                      <ls-badge tone="primary">{{ role }}</ls-badge>
                     }
-                  </ul>
-                </details>
-              }
-            </div>
-          </article>
-        } @empty {
-          <div class="welcome">
-            <div class="welcome-icon"><mat-icon>auto_awesome</mat-icon></div>
-            <h3>Bonjour, je suis Lumera.</h3>
-            <p>Importe un document puis demande-moi un résumé ou une réponse précise.</p>
-            <div class="suggestions">
-              <button mat-stroked-button type="button" (click)="askSuggestion('Résume mes documents')">Résume mes documents</button>
-              <button mat-stroked-button type="button" (click)="askSuggestion('Quels sont les points clés ?')">Points clés</button>
-            </div>
-          </div>
-        }
-        @if (chatting) {
-          <div class="thinking"><mat-spinner diameter="20"></mat-spinner><span>Lumera recherche dans pgvector…</span></div>
-        }
-      </div>
+                  </div>
+                </div>
+              </div>
+            } @else {
+              <p class="muted">Identité indisponible.</p>
+            }
+          </ls-card>
 
-      @if (error) {
-        <p class="error"><mat-icon>error_outline</mat-icon>{{ error }}</p>
-      }
-
-      <form class="composer" (ngSubmit)="sendMessage()">
-        <mat-form-field appearance="outline" subscriptSizing="dynamic">
-          <mat-label>Ta question</mat-label>
-          <input matInput name="message" [(ngModel)]="draft" placeholder="Ex : Quels sont les points clés ?" autocomplete="off" />
-          <mat-icon matSuffix>send</mat-icon>
-        </mat-form-field>
-        <button mat-flat-button color="primary" type="submit" [disabled]="!draft.trim() || chatting">
-          <mat-icon>arrow_upward</mat-icon>
-          Envoyer
-        </button>
-      </form>
-    </mat-card>
-  </div>
-</main>
+          <ls-card title="Statistiques">
+            @if (adminStats(); as stats) {
+              <div class="stats">
+                <div><strong>{{ stats.documentsCount }}</strong><span>documents</span></div>
+                <div><strong>{{ stats.version }}</strong><span>version</span></div>
+              </div>
+            } @else {
+              <p class="muted">Statistiques indisponibles.</p>
+            }
+          </ls-card>
+        </div>
+      </section>
+    }
+  </main>
+</div>

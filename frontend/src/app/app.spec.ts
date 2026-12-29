@@ -8,11 +8,15 @@ describe('App', () => {
     'listDocuments',
     'uploadDocument',
     'deleteDocument',
-    'chat'
+    'chat',
+    'adminStats',
+    'adminMe'
   ]);
 
   beforeEach(async () => {
     api.listDocuments.and.returnValue(of([]));
+    api.adminStats.and.returnValue(of({ documentsCount: 0, version: '0.1.0' }));
+    api.adminMe.and.returnValue(of({ username: 'admin', roles: ['ADMIN'], authenticated: true }));
     await TestBed.configureTestingModule({
       imports: [App],
       providers: [{ provide: RagApiService, useValue: api }]
@@ -24,10 +28,10 @@ describe('App', () => {
     expect(fixture.componentInstance).toBeTruthy();
   });
 
-  it('should render the application title', () => {
+  it('should render the brand', () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('Lumera');
+    expect(compiled.querySelector('.brand-text strong')?.textContent).toContain('Lumera');
   });
 });

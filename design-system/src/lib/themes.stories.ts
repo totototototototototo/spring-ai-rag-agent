@@ -1,10 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/angular';
 import { moduleMetadata } from '@storybook/angular';
-import { LsButtonComponent } from './lib/button/button.component';
-import { LsCardComponent } from './lib/card/card.component';
-import { LsBadgeComponent } from './lib/badge/badge.component';
-import { LsAvatarComponent } from './lib/avatar/avatar.component';
-import { LsInputComponent } from './lib/input/input.component';
+import { LsButtonComponent } from './button/button.component';
+import { LsCardComponent } from './card/card.component';
+import { LsBadgeComponent } from './badge/badge.component';
+import { LsAvatarComponent } from './avatar/avatar.component';
+import { LsInputComponent } from './input/input.component';
 import { FormsModule } from '@angular/forms';
 
 const meta: Meta = {

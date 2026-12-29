@@ -1,5 +1,4 @@
 import type { Preview } from '@storybook/angular';
-import '../tokens/themes.css';
 
 const preview: Preview = {
   parameters: {
@@ -19,7 +18,7 @@ const preview: Preview = {
   },
   globalTypes: {
     theme: {
-      description: 'Thème de l’app',
+      description: "Thème de l’app",
       defaultValue: 'light',
       toolbar: {
         title: 'Theme',
@@ -34,7 +33,7 @@ const preview: Preview = {
   },
   decorators: [
     (story, context) => {
-      const theme = context.globals.theme as string;
+      const theme = context.globals['theme'] as string;
       document.documentElement.setAttribute('data-theme', theme);
       return story();
     }

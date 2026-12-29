@@ -21,3 +21,5 @@ dist/
 .vscode/
 *.iml
 .DS_Store
+
+**/storybook-static

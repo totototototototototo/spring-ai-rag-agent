@@ -1,4 +1,4 @@
-name: Docker images
+name: CI
 
 on:
   pull_request:
@@ -6,8 +6,80 @@ on:
     branches:
       - main
 
+env:
+  JAVA_VERSION: "21"
+  NODE_VERSION: "22"
+  # Branche courante : head_ref pour une PR, ref_name pour un push.
+  # Utilisée pour persister les caches Gradle par branche.
+  BRANCH: ${{ github.head_ref || github.ref_name }}
+
 jobs:
-  images:
+  # ==================== PHASE BUILD ====================
+  build_backend:
+    name: Build backend
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: gradle
+
+      - name: Cache Gradle build cache (par branche)
+        uses: actions/cache@v4
+        with:
+          path: ~/.gradle/caches/build-cache-1
+          key: gradle-build-${{ runner.os }}-${{ env.BRANCH }}-${{ hashFiles('**/*.gradle', '**/gradle.lockfile') }}
+          restore-keys: |
+            gradle-build-${{ runner.os }}-${{ env.BRANCH }}-
+            gradle-build-${{ runner.os }}-
+
+      - name: Build backend (bootJar)
+        working-directory: backend
+        run: ./gradlew bootJar
+
+      - name: Upload backend jar
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-jar
+          path: backend/build/libs/*.jar
+
+  build_front:
+    name: Build frontend
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build frontend
+        run: pnpm --filter lumera-rag-frontend build
+
+      - name: Upload frontend dist
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-dist
+          path: frontend/dist
+
+  # ==================== PHASE CHECK ====================
+  check_backend:
+    name: Check backend (tests)
+    needs: [build_backend, build_front]
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -31,8 +103,29 @@ jobs:
         uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: "21"
+          java-version: ${{ env.JAVA_VERSION }}
           cache: gradle
+
+      - name: Cache Gradle build cache (par branche)
+        uses: actions/cache@v4
+        with:
+          path: ~/.gradle/caches/build-cache-1
+          key: gradle-build-${{ runner.os }}-${{ env.BRANCH }}-${{ hashFiles('**/*.gradle', '**/gradle.lockfile') }}
+          restore-keys: |
+            gradle-build-${{ runner.os }}-${{ env.BRANCH }}-
+            gradle-build-${{ runner.os }}-
+
+      - name: Test backend
+        working-directory: backend
+        run: ./gradlew test
+
+  check_front:
+    name: Check frontend (tests)
+    needs: [build_backend, build_front]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
 
       - name: Set up pnpm
         uses: pnpm/action-setup@v4
@@ -40,22 +133,41 @@ jobs:
       - name: Set up Node.js 22
         uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
 
-      - name: Cache Turborepo
-        uses: actions/cache@v4
-        with:
-          path: .turbo
-          key: turbo-${{ runner.os }}-${{ github.sha }}
-          restore-keys: turbo-${{ runner.os }}-
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
 
-      - name: Cache Gradle build cache
+      - name: Test frontend
+        run: pnpm --filter lumera-rag-frontend test
+        env:
+          CHROME_BIN: /usr/bin/google-chrome
+
+  # ==================== PHASE ARTIFACT ====================
+  artifact:
+    name: Build images
+    needs: [check_backend, check_front]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: gradle
+
+      - name: Cache Gradle build cache (par branche)
         uses: actions/cache@v4
         with:
           path: ~/.gradle/caches/build-cache-1
-          key: gradle-build-cache-${{ runner.os }}
-          restore-keys: gradle-build-cache-${{ runner.os }}-
+          key: gradle-build-${{ runner.os }}-${{ env.BRANCH }}-${{ hashFiles('**/*.gradle', '**/gradle.lockfile') }}
+          restore-keys: |
+            gradle-build-${{ runner.os }}-${{ env.BRANCH }}-
+            gradle-build-${{ runner.os }}-
 
       - name: Cache Jib image layers
         uses: actions/cache@v4
@@ -63,17 +175,6 @@ jobs:
           path: ~/.cache/jib
           key: jib-${{ runner.os }}-${{ hashFiles('backend/build.gradle') }}
           restore-keys: jib-${{ runner.os }}-
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Build with Turborepo
-        run: pnpm build
-
-      - name: Test with Turborepo
-        run: pnpm test
-        env:
-          CHROME_BIN: /usr/bin/google-chrome
 
       - name: Build backend image with Jib
         working-directory: backend

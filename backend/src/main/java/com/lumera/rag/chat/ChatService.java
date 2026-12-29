@@ -5,6 +5,7 @@ import com.lumera.rag.chat.api.ChatResponse;
 import com.lumera.rag.chat.api.ChatStreamEvent;
 import com.lumera.rag.documents.api.SearchResult;
 import com.lumera.rag.documents.DocumentService;
+import org.jspecify.annotations.Nullable;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.beans.factory.annotation.Value;
@@ -13,6 +14,7 @@ import reactor.core.publisher.Flux;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 @Service
 public class ChatService {
@@ -20,35 +22,42 @@ public class ChatService {
     private static final int STREAM_CHUNK_SIZE = 24;
 
     private final DocumentService documentService;
+    @Nullable
     private final ChatClient chatClient;
     private final boolean aiEnabled;
 
     public ChatService(
             DocumentService documentService,
             DocumentSearchTool documentSearchTool,
-            ChatModel chatModel,
+            @Nullable ChatModel chatModel,
             @Value("${app.ai.enabled:false}") boolean aiEnabled
     ) {
         this.documentService = documentService;
         this.aiEnabled = aiEnabled;
-        this.chatClient = aiEnabled ? ChatClient.builder(chatModel)
-                .defaultSystem("Tu es un assistant RAG. Réponds en français à partir des documents disponibles. "
-                        + "Utilise l’outil search_documents pour retrouver les passages pertinents. "
-                        + "Si la réponse est introuvable, dis-le clairement.")
-                .defaultTools(documentSearchTool)
-                .build() : null;
+        this.chatClient = aiEnabled
+                ? ChatClient.builder(Objects.requireNonNull(chatModel, "chatModel requis quand AI activé"))
+                        .defaultSystem("Tu es un assistant RAG. Réponds en français à partir des documents disponibles. "
+                                + "Utilise l’outil search_documents pour retrouver les passages pertinents. "
+                                + "Si la réponse est introuvable, dis-le clairement.")
+                        .defaultTools(documentSearchTool)
+                        .build()
+                : null;
     }
 
     public ChatResponse chat(ChatRequest request) {
         List<SearchResult> sources = documentService.search(request.message(), 4);
-        if (!aiEnabled) {
+        ChatClient client = this.chatClient;
+        if (client == null) {
             return new ChatResponse(localAnswer(sources), sources);
         }
         try {
-            String answer = chatClient.prompt()
+            String answer = client.prompt()
                     .user(request.message())
                     .call()
                     .content();
+            if (answer == null) {
+                answer = localAnswer(sources);
+            }
             return new ChatResponse(answer, sources);
         } catch (RuntimeException e) {
             return new ChatResponse(localAnswer(sources), sources);
@@ -63,17 +72,19 @@ public class ChatService {
         List<SearchResult> sources = documentService.search(request.message(), 4);
         Flux<ChatStreamEvent> sourcesFlux = Flux.just(ChatStreamEvent.sources(sources));
 
+        ChatClient client = this.chatClient;
         Flux<ChatStreamEvent> answerFlux;
-        if (!aiEnabled) {
+        if (client == null) {
             answerFlux = Flux.fromIterable(chunk(localAnswer(sources), STREAM_CHUNK_SIZE))
                     .map(ChatStreamEvent::delta);
         } else {
-            answerFlux = chatClient.prompt()
+            answerFlux = client.prompt()
                     .user(request.message())
                     .stream()
                     .content()
                     .map(ChatStreamEvent::delta)
-                    .onErrorResume(e -> Flux.just(ChatStreamEvent.error(e.getMessage())));
+                    .onErrorResume(e -> Flux.just(ChatStreamEvent.error(
+                            e.getMessage() != null ? e.getMessage() : "Erreur du modèle")));
         }
 
         return Flux.concat(sourcesFlux, answerFlux, Flux.just(ChatStreamEvent.done()));

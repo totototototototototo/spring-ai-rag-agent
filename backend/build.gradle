@@ -48,9 +48,10 @@ tasks.withType(JavaCompile).configureEach {
     options.errorprone {
         enabled = true
         errorproneArgs.addAll([
-            // On ne garde que NullAway (détection de nullabilité)
+            // On ne garde que NullAway (détection de nullabilité), en ERROR
+            // pour bloquer toute violation de nullabilité à la compilation.
             '-XepDisableAllChecks',
-            '-Xep:NullAway:WARN',
+            '-Xep:NullAway:ERROR',
             '-XepOpt:NullAway:AnnotatedPackages=com.lumera',
             '-XepOpt:NullAway:TreatGeneratedAsUnannotated'
         ])

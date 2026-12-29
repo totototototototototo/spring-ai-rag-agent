@@ -110,11 +110,14 @@ public class DocumentService {
 
     private SearchResult toSearchResult(Document document) {
         Map<String, Object> metadata = document.getMetadata();
+        Object chunkIndexObj = metadata.get("chunkIndex");
+        int chunkIndex = chunkIndexObj instanceof Number number ? number.intValue() : 0;
+        String text = document.getText();
         return new SearchResult(
                 String.valueOf(metadata.get("documentId")),
                 String.valueOf(metadata.get("filename")),
-                ((Number) metadata.get("chunkIndex")).intValue(),
-                document.getText(),
+                chunkIndex,
+                text != null ? text : "",
                 document.getScore() == null ? 0.0 : document.getScore()
         );
     }

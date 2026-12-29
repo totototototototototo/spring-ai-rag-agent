@@ -1,5 +1,6 @@
 package com.lumera.rag.documents;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.embedding.Embedding;
 import org.springframework.ai.embedding.EmbeddingModel;
@@ -38,7 +39,7 @@ public class LocalEmbeddingModel implements EmbeddingModel {
         return DIMENSIONS;
     }
 
-    public float[] embedText(String text) {
+    public float[] embedText(@Nullable String text) {
         float[] vector = new float[DIMENSIONS];
         if (text == null || text.isBlank()) {
             return vector;

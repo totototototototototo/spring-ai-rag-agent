@@ -1,17 +1,19 @@
 package com.lumera.rag.chat.api;
 
 import com.lumera.rag.documents.api.SearchResult;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 
 /**
  * Événement émis par le flux SSE de chat.
  * Types : sources, delta, done, error.
+ * Seuls les champs pertinents pour le type sont renseignés ; les autres sont null.
  */
 public record ChatStreamEvent(
         Type type,
-        List<SearchResult> sources,
-        String delta
+        @Nullable List<SearchResult> sources,
+        @Nullable String delta
 ) {
     public enum Type {
         SOURCES, DELTA, DONE, ERROR

@@ -6,4 +6,7 @@
  * <p>
  * Frontière de module prévue pour un futur microservice « admin-service ».
  */
+@NullMarked
 package com.lumera.rag.administration;
+
+import org.jspecify.annotations.NullMarked;

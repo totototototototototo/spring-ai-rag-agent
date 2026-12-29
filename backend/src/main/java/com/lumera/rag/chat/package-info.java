@@ -6,4 +6,7 @@
  * Frontière de module prévue pour une future extraction en microservice
  * « chat-service ».
  */
+@NullMarked
 package com.lumera.rag.chat;
+
+import org.jspecify.annotations.NullMarked;

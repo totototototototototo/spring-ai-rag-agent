@@ -6,4 +6,7 @@
  * <p>
  * Frontière de module prévue pour un futur microservice « identity-service ».
  */
+@NullMarked
 package com.lumera.rag.identity;
+
+import org.jspecify.annotations.NullMarked;

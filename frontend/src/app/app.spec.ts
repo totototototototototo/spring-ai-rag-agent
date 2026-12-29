@@ -1,7 +1,9 @@
 import { TestBed } from '@angular/core/testing';
+import { signal } from '@angular/core';
 import { of } from 'rxjs';
 import { App } from './app';
 import { RagApiService } from './rag-api.service';
+import { AuthService } from './auth.service';
 
 describe('App', () => {
   const api = jasmine.createSpyObj<RagApiService>('RagApiService', [
@@ -13,13 +15,24 @@ describe('App', () => {
     'adminMe'
   ]);
 
+  const authMock = {
+    authenticated: signal(true),
+    username: signal('dev'),
+    isAdmin: signal(false),
+    login: () => {},
+    logout: () => {}
+  };
+
   beforeEach(async () => {
     api.listDocuments.and.returnValue(of([]));
     api.adminStats.and.returnValue(of({ documentsCount: 0, version: '0.1.0' }));
     api.adminMe.and.returnValue(of({ username: 'admin', roles: ['ADMIN'], authenticated: true }));
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [{ provide: RagApiService, useValue: api }]
+      providers: [
+        { provide: RagApiService, useValue: api },
+        { provide: AuthService, useValue: authMock }
+      ]
     }).compileComponents();
   });
 

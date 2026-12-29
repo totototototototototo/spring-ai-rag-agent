@@ -9,6 +9,7 @@ import {
 } from '@lumera/design-system';
 import { DocumentInfo, RagApiService, SearchResult } from './rag-api.service';
 import { Theme, ThemeService } from './theme.service';
+import { AuthService } from './auth.service';
 
 interface ChatMessage {
   role: 'user' | 'assistant';
@@ -35,6 +36,7 @@ type View = 'chat' | 'documents' | 'admin';
 export class App implements OnInit {
   private readonly api = inject(RagApiService);
   protected readonly themeService = inject(ThemeService);
+  protected readonly auth = inject(AuthService);
 
   protected readonly view = signal<View>('chat');
   protected readonly documents = signal<DocumentInfo[]>([]);

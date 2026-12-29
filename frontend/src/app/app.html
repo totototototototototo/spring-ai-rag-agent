@@ -30,11 +30,16 @@
         {{ isDark ? '☀️ Clair' : '🌙 Sombre' }}
       </button>
       <div class="user">
-        <ls-avatar name="Ali Kaidi" />
+        <ls-avatar [name]="auth.authenticated() ? (auth.username() || 'Utilisateur') : 'Invité'" />
         <div class="user-meta">
-          <strong>Ali Kaidi</strong>
-          <span>Utilisateur</span>
+          <strong>{{ auth.authenticated() ? (auth.username() || 'Utilisateur') : 'Invité' }}</strong>
+          <span>{{ auth.isAdmin() ? 'Administrateur' : 'Utilisateur' }}</span>
         </div>
+        @if (auth.authenticated()) {
+          <ls-button variant="ghost" size="sm" (clicked)="auth.logout()">Quitter</ls-button>
+        } @else {
+          <ls-button variant="secondary" size="sm" (clicked)="auth.login()">Connexion</ls-button>
+        }
       </div>
     </div>
   </aside>

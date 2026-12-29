@@ -3,9 +3,30 @@
 Application full-stack de conversation avec RAG :
 
 - **Monorepo** : pnpm + Turborepo avec cache de build
-- **Backend** : Java 21, Spring Boot 4.2.1, Spring AI 2.1.1, Gradle et PostgreSQL/pgvector
-- **Frontend** : Angular 20, Angular Material, police Inter et design tokens personnalisés
-- **RAG** : import PDF/TXT/MD, embeddings stockés dans pgvector, recherche vectorielle et outil `search_documents`
+- **Backend** : Java 21, Spring Boot 4.2.1, Spring AI 2.1.1, Gradle, PostgreSQL/pgvector
+  - Architecture **modular monolith DDD** : bounded contexts `documents`, `chat`,
+    `administration`, `identity` (préfigurateur) et `shared` (kernel transverse).
+    Frontières prêtes pour une future extraction en microservices.
+- **Frontend** : Angular 20, design system interne `@lumera/design-system`
+  (composants `ls-*`, tokens **dark/light**), police Inter
+- **Design System** : lib `design-system/` avec **Storybook** (thèmes light/dark)
+- **RAG** : import PDF/TXT/MD, embeddings stockés dans pgvector, recherche vectorielle
+- **Streaming** : réponses en **SSE** (`POST /api/chat/stream`)
+- **SSO** : **Keycloak** (OAuth2/OIDC) avec realm importé au boot
+
+## Design System & Storybook
+
+La lib `@lumera/design-system` fournit les tokens de thème (clair/sombre) et les
+composants Angular standalone (`ls-button`, `ls-card`, `ls-badge`, `ls-avatar`,
+`ls-input`).
+
+```bash
+cd design-system
+pnpm install
+pnpm storybook          # http://localhost:6006
+```
+
+Le sélecteur de thème de Storybook permet de basculer entre `light` et `dark`.
 
 ## Commandes rapides
 
@@ -27,51 +48,52 @@ make logs
 make clean
 ```
 
-Turborepo met en cache les tâches `build` et `test`. Le workflow CI active aussi les caches Gradle, Jib et Buildx.
-
 ## Base de données
 
-Le RAG utilise PostgreSQL avec l’extension **pgvector**. La connexion locale par défaut est `jdbc:postgresql://localhost:5432/lumera` avec `lumera/lumera`.
+Le RAG utilise PostgreSQL avec l’extension **pgvector**. Connexion locale par
+défaut : `jdbc:postgresql://localhost:5432/lumera` avec `lumera/lumera`.
 
-Avec Docker :
+## SSO Keycloak
+
+Le `docker-compose.yml` inclut un service **Keycloak** (`start-dev --import-realm`)
+qui importe automatiquement le realm `keycloak/lumera-realm.json` au premier boot.
+
+- URL Keycloak : http://localhost:8081
+- Admin Keycloak : `admin` / `admin`
+- Realm : `lumera`
+- Clients : `lumera-frontend`, `lumera-backend`, `lumera-admin`
+- Utilisateurs importés : `admin`/`admin` (rôle `admin`), `user`/`user` (rôle `user`)
+
+Pour activer la validation JWT côté backend :
 
 ```bash
-make docker-images
+export SECURITY_ENABLED=true
 make up
 ```
 
-Le service `postgres` utilise `pgvector/pgvector:0.8.0-pg17` et un volume persistant `pgdata`.
+Côté frontend, le SSO est configuré dans `environment*.ts` (`keycloak.issuer`,
+`keycloak.clientId`). Si Keycloak est injoignable, l’app bascule en mode dev.
 
-## Lancer séparément
+## Streaming (SSE)
 
-Backend :
+- `POST /api/chat/stream` renvoie un flux `text/event-stream` avec les événements
+  `sources`, `delta`, `done`, `error` (DTO `ChatStreamEvent`).
+- Le frontend consomme ce flux via `fetch` + `ReadableStream` (`streamChat`).
 
-```bash
-make dev-backend
-```
+## API
 
-Frontend :
-
-```bash
-make dev-frontend
-```
-
-L’interface Angular écoute sur [http://localhost:4200](http://localhost:4200).
-
-## Images Docker
-
-```bash
-make docker-images
-make up
-```
-
-Le backend utilise une image JRE Alpine minimale. Le frontend utilise une image finale Nginx Alpine minimale. En production, Nginx expose l’API via `/api` et la proxifie vers le backend.
-
-La CI vérifie aussi des budgets de taille pour les deux images et les publie dans l’artifact `docker-images`.
+- `POST /api/documents` avec un fichier multipart `file`
+- `GET /api/documents`
+- `DELETE /api/documents/{id}`
+- `POST /api/documents/search` avec `{ "query": "...", "limit": 5 }`
+- `POST /api/chat` avec `{ "message": "..." }` (synchrone)
+- `POST /api/chat/stream` (SSE streaming)
+- `GET /api/admin/me`, `GET /api/admin/stats` (rôle `ADMIN` requis si SSO activé)
 
 ## Mode LLM
 
-Par défaut, le chat utilise un mode local extractif sans appel LLM. Pour activer un modèle via Spring AI :
+Par défaut, le chat utilise un mode local extractif sans appel LLM. Pour activer un
+modèle via Spring AI :
 
 ```bash
 export AI_ENABLED=true
@@ -87,14 +109,6 @@ export MISTRAL_API_KEY=<ta-cle-mistral>
 export OPENAI_BASE_URL=https://api.mistral.ai/v1
 export AI_MODEL=mistral-large-latest
 ```
-
-## API
-
-- `POST /api/documents` avec un fichier multipart `file`
-- `GET /api/documents`
-- `DELETE /api/documents/{id}`
-- `POST /api/documents/search` avec `{ "query": "...", "limit": 5 }`
-- `POST /api/chat` avec `{ "message": "..." }`
 
 ## Captures
 

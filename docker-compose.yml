@@ -14,12 +14,36 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0
+    command: start-dev --import-realm
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      KC_HOSTNAME: localhost
+      KC_HOSTNAME_PORT: 8081
+      KC_HOSTNAME_STRICT: "false"
+      KC_HOSTNAME_STRICT_HTTPS: "false"
+      KC_HTTP_ENABLED: "true"
+      KC_HTTP_PORT: 8080
+    ports:
+      - "8081:8080"
+    volumes:
+      - ./keycloak/lumera-realm.json:/opt/keycloak/data/import/lumera-realm.json:ro
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/localhost/8080 && echo -e 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q '200' <&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
   backend:
     image: lumera/rag-backend:latest
     ports:
       - "8080:8080"
     depends_on:
       postgres:
+        condition: service_healthy
+      keycloak:
         condition: service_healthy
     environment:
       DATABASE_URL: jdbc:postgresql://postgres:5432/lumera
@@ -30,6 +54,9 @@ services:
       MISTRAL_API_KEY: "${MISTRAL_API_KEY:-local-development}"
       OPENAI_BASE_URL: "${OPENAI_BASE_URL:-https://api.openai.com/v1}"
       AI_MODEL: "${AI_MODEL:-gpt-4o-mini}"
+      # SSO Keycloak (resource server OAuth2/OIDC)
+      SECURITY_ENABLED: "${SECURITY_ENABLED:-false}"
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/lumera/protocol/openid-connect/certs
   frontend:
     image: lumera/rag-frontend:latest
     ports:

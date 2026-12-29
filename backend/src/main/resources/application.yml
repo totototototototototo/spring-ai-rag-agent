@@ -28,3 +28,6 @@ app:
     enabled: ${AI_ENABLED:false}
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:4200}
+  security:
+    enabled: ${SECURITY_ENABLED:false}
+    jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:}

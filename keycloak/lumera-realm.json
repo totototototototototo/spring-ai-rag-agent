@@ -1,0 +1,91 @@
+{
+  "realm": "lumera",
+  "enabled": true,
+  "displayName": "Lumera RAG",
+  "displayNameHtml": "<strong>Lumera</strong> RAG",
+  "clients": [
+    {
+      "clientId": "lumera-frontend",
+      "name": "Lumera Frontend (Angular)",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "redirectUris": [
+        "http://localhost:4200/*",
+        "http://localhost:4200"
+      ],
+      "webOrigins": [
+        "http://localhost:4200"
+      ],
+      "protocol": "openid-connect"
+    },
+    {
+      "clientId": "lumera-backend",
+      "name": "Lumera Backend (Spring)",
+      "enabled": true,
+      "publicClient": false,
+      "bearerOnly": true,
+      "protocol": "openid-connect"
+    },
+    {
+      "clientId": "lumera-admin",
+      "name": "Lumera Administration",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "redirectUris": [
+        "http://localhost:4200/admin/*"
+      ],
+      "webOrigins": [
+        "http://localhost:4200"
+      ],
+      "protocol": "openid-connect"
+    }
+  ],
+  "roles": {
+    "realm": [
+      {
+        "name": "admin",
+        "description": "Administrateur Lumera (accès administration)"
+      },
+      {
+        "name": "user",
+        "description": "Utilisateur standard"
+      }
+    ]
+  },
+  "users": [
+    {
+      "username": "admin",
+      "enabled": true,
+      "email": "admin@lumera.local",
+      "firstName": "Admin",
+      "lastName": "Lumera",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "admin",
+          "temporary": false
+        }
+      ],
+      "realmRoles": ["admin", "user"]
+    },
+    {
+      "username": "user",
+      "enabled": true,
+      "email": "user@lumera.local",
+      "firstName": "User",
+      "lastName": "Lumera",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "user",
+          "temporary": false
+        }
+      ],
+      "realmRoles": ["user"]
+    }
+  ]
+}

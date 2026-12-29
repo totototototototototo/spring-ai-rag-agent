@@ -5,7 +5,8 @@ target/
 *.class
 *.log
 
-# Node / Angular / pnpm
+# Node / Angular / pnpm / Turborepo
+.turbo/
 node_modules/
 dist/
 .angular/

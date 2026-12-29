@@ -30,23 +30,36 @@ jobs:
         with:
           node-version: "22"
           cache: pnpm
-          cache-dependency-path: frontend/pnpm-lock.yaml
 
-      - name: Test backend
-        working-directory: backend
-        run: ./gradlew test
+      - name: Cache Turborepo
+        uses: actions/cache@v4
+        with:
+          path: .turbo
+          key: turbo-${{ runner.os }}-${{ github.sha }}
+          restore-keys: turbo-${{ runner.os }}-
 
-      - name: Install frontend dependencies
-        working-directory: frontend
+      - name: Cache Gradle build cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.gradle/caches/build-cache-1
+          key: gradle-build-cache-${{ runner.os }}
+          restore-keys: gradle-build-cache-${{ runner.os }}-
+
+      - name: Cache Jib image layers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/jib
+          key: jib-${{ runner.os }}-${{ hashFiles('backend/build.gradle') }}
+          restore-keys: jib-${{ runner.os }}-
+
+      - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Build frontend
-        working-directory: frontend
+      - name: Build with Turborepo
         run: pnpm build
 
-      - name: Test frontend
-        working-directory: frontend
-        run: pnpm exec ng test --watch=false --browsers=ChromeHeadless
+      - name: Test with Turborepo
+        run: pnpm test
         env:
           CHROME_BIN: /usr/bin/google-chrome
 
@@ -54,8 +67,24 @@ jobs:
         working-directory: backend
         run: ./gradlew jibDockerBuild
 
-      - name: Build frontend image
-        run: docker build -t lumera/rag-frontend:latest frontend
+      - name: Build frontend image with Buildx cache
+        run: |
+          docker buildx build \
+            --cache-from type=gha \
+            --cache-to type=gha,mode=max \
+            --load \
+            -t lumera/rag-frontend:latest \
+            -f frontend/Dockerfile \
+            .
+
+      - name: Check minimal image sizes
+        run: |
+          backend_size=$(docker image inspect lumera/rag-backend:latest --format='{{.Size}}')
+          frontend_size=$(docker image inspect lumera/rag-frontend:latest --format='{{.Size}}')
+          echo "Backend image: $backend_size bytes"
+          echo "Frontend image: $frontend_size bytes"
+          test "$backend_size" -le 450000000
+          test "$frontend_size" -le 128000000
 
       - name: Save images
         run: |

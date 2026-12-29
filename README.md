@@ -2,8 +2,9 @@
 
 Application full-stack de conversation avec RAG :
 
+- **Monorepo** : pnpm + Turborepo avec cache de build
 - **Backend** : Java 21, Spring Boot 4.2.1, Spring AI 2.1.1 et Gradle
-- **Frontend** : Angular 20 et pnpm
+- **Frontend** : Angular 20
 - **RAG** : import PDF/TXT/MD, embeddings locaux, recherche vectorielle et outil `search_documents`
 
 ## Prérequis
@@ -11,40 +12,57 @@ Application full-stack de conversation avec RAG :
 - Java 21
 - Node.js 22 et pnpm 10
 
-## Backend
+## Installation, build et tests
+
+```bash
+pnpm install
+pnpm build
+pnpm test
+```
+
+Turborepo exécute les tâches `build` et `test` des deux packages et met leurs sorties en cache dans `.turbo`.
+
+## Lancer séparément
+
+Backend :
 
 ```bash
 cd backend
-./gradlew test
 ./gradlew bootRun
 ```
 
-L’API écoute sur `http://localhost:8080`.
-
-## Frontend
+Frontend :
 
 ```bash
 cd frontend
-pnpm install
 pnpm start
 ```
 
-L’interface Angular écoute sur `http://localhost:4200`.
+L’interface Angular écoute sur [http://localhost:4200](http://localhost:4200).
 
 ## Docker
 
 ```bash
 cd backend
 ./gradlew jibDockerBuild
-cd ../frontend
-docker build -t lumera/rag-frontend:latest .
 cd ..
+docker build -f frontend/Dockerfile -t lumera/rag-frontend:latest .
 docker compose up
 ```
 
-Ouvre [http://localhost:4200](http://localhost:4200). En production, Nginx expose l’API via `/api` et la proxifie vers le backend.
+Le backend utilise une image JRE Alpine minimale. Le frontend utilise une image finale Nginx Alpine minimale. En production, Nginx expose l’API via `/api` et la proxifie vers le backend.
 
-Le workflow GitHub Actions **Docker images** teste les applications, construit les deux images et les fournit dans l’artifact `docker-images`.
+## Caches et CI
+
+Le workflow **Docker images** active :
+
+- le cache Turborepo `.turbo`
+- le cache de build Gradle
+- le cache des couches Jib
+- le cache Buildx GitHub Actions pour l’image frontend
+- des contrôles de taille maximale pour les images backend et frontend
+
+Les images sont ensuite fournies dans l’artifact `docker-images`.
 
 ## Mode LLM
 
@@ -72,12 +90,5 @@ export AI_MODEL=mistral-large-latest
 - `DELETE /api/documents/{id}`
 - `POST /api/documents/search` avec `{ "query": "...", "limit": 5 }`
 - `POST /api/chat` avec `{ "message": "..." }`
-
-## Tests
-
-```bash
-cd backend && ./gradlew test
-cd frontend && pnpm exec ng test --watch=false --browsers=ChromeHeadless
-```
 
 Les documents et le vector store sont actuellement en mémoire et sont perdus au redémarrage.

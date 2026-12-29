@@ -92,22 +92,24 @@ Côté frontend, le SSO est configuré dans `environment*.ts` (`keycloak.issuer`
 
 ## Mode LLM
 
-Par défaut, le chat utilise un mode local extractif sans appel LLM. Pour activer un
-modèle via Spring AI :
+Par défaut, le chat utilise un mode local extractif sans appel LLM. Le provider
+par défaut est **Mistral** (via l'API compatible OpenAI de Mistral,
+`https://api.mistral.ai/v1`, modèle `mistral-large-latest`).
 
-```bash
-export AI_ENABLED=true
-export OPENAI_API_KEY=<ta-cle>
-export AI_MODEL=gpt-4o-mini
-```
-
-Pour une API compatible Mistral :
+Pour activer Mistral :
 
 ```bash
 export AI_ENABLED=true
 export MISTRAL_API_KEY=<ta-cle-mistral>
-export OPENAI_BASE_URL=https://api.mistral.ai/v1
-export AI_MODEL=mistral-large-latest
+```
+
+Pour utiliser OpenAI à la place :
+
+```bash
+export AI_ENABLED=true
+export OPENAI_API_KEY=<ta-cle>
+export OPENAI_BASE_URL=https://api.openai.com/v1
+export AI_MODEL=gpt-4o-mini
 ```
 
 ## Captures

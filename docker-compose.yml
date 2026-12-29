@@ -50,10 +50,10 @@ services:
       DATABASE_USERNAME: lumera
       DATABASE_PASSWORD: lumera
       AI_ENABLED: "${AI_ENABLED:-false}"
-      OPENAI_API_KEY: "${OPENAI_API_KEY:-local-development}"
       MISTRAL_API_KEY: "${MISTRAL_API_KEY:-local-development}"
-      OPENAI_BASE_URL: "${OPENAI_BASE_URL:-https://api.openai.com/v1}"
-      AI_MODEL: "${AI_MODEL:-gpt-4o-mini}"
+      OPENAI_API_KEY: "${OPENAI_API_KEY:-local-development}"
+      OPENAI_BASE_URL: "${OPENAI_BASE_URL:-https://api.mistral.ai/v1}"
+      AI_MODEL: "${AI_MODEL:-mistral-large-latest}"
       # SSO Keycloak (resource server OAuth2/OIDC)
       SECURITY_ENABLED: "${SECURITY_ENABLED:-false}"
       KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/lumera/protocol/openid-connect/certs

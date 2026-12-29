@@ -31,6 +31,21 @@ pnpm start
 
 L’interface Angular écoute sur `http://localhost:4200`.
 
+## Docker
+
+```bash
+cd backend
+./gradlew jibDockerBuild
+cd ../frontend
+docker build -t lumera/rag-frontend:latest .
+cd ..
+docker compose up
+```
+
+Ouvre [http://localhost:4200](http://localhost:4200). En production, Nginx expose l’API via `/api` et la proxifie vers le backend.
+
+Le workflow GitHub Actions **Docker images** teste les applications, construit les deux images et les fournit dans l’artifact `docker-images`.
+
 ## Mode LLM
 
 Par défaut, le chat utilise un mode local extractif sans appel LLM. Pour activer un modèle via Spring AI :

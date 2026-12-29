@@ -1,34 +1,40 @@
-<div class="shell">
+<div class="shell" [class.with-activity]="view() === 'chat'">
+  <!-- ===== Sidebar (toujours sombre) ===== -->
   <aside class="sidebar">
     <div class="brand">
       <div class="brand-mark">L</div>
       <div class="brand-text">
         <strong>Lumera</strong>
-        <span>RAG workspace</span>
+        <span>Votre assistant intelligent</span>
       </div>
     </div>
 
-    <ls-button variant="primary" size="md" class="new-chat" (clicked)="clearChat(); setView('chat')">
-      + Nouvelle conversation
-    </ls-button>
+    <button class="new-chat" (click)="clearChat(); setView('chat')">
+      <span class="new-chat-icon">＋</span> Nouveau chat
+      <kbd>⌘N</kbd>
+    </button>
 
     <nav class="nav">
-      <button class="nav-item" [class.active]="view() === 'chat'" (click)="setView('chat')">
-        <span class="nav-icon">💬</span> Conversation
-      </button>
-      <button class="nav-item" [class.active]="view() === 'documents'" (click)="setView('documents')">
-        <span class="nav-icon">📄</span> Documents
-        <ls-badge tone="neutral">{{ documents().length }}</ls-badge>
-      </button>
-      <button class="nav-item" [class.active]="view() === 'admin'" (click)="setView('admin')">
-        <span class="nav-icon">⚙️</span> Administration
-      </button>
+      <ls-nav-item label="Conversation" icon="💬" [active]="view() === 'chat'" (activated)="setView('chat')" />
+      <ls-nav-item label="Documents" icon="📄" [active]="view() === 'documents'" (activated)="setView('documents')">
+        <ls-badge navBadge tone="neutral">{{ documents().length }}</ls-badge>
+      </ls-nav-item>
+      <ls-nav-item label="Administration" icon="⚙️" [active]="view() === 'admin'" (activated)="setView('admin')" />
     </nav>
 
     <div class="sidebar-footer">
-      <button class="theme-toggle" (click)="toggleTheme()" [title]="isDark ? 'Passer en clair' : 'Passer en sombre'">
-        {{ isDark ? '☀️ Clair' : '🌙 Sombre' }}
+      <div class="workspace">
+        <span class="workspace-icon">▦</span>
+        <div class="workspace-meta">
+          <strong>Espace Lumera</strong>
+          <span class="workspace-status"><i class="dot"></i> En ligne</span>
+        </div>
+      </div>
+
+      <button class="theme-toggle" (click)="toggleTheme()">
+        {{ isDark ? '☀️ Thème clair' : '🌙 Thème sombre' }}
       </button>
+
       <div class="user">
         <ls-avatar [name]="auth.authenticated() ? (auth.username() || 'Utilisateur') : 'Invité'" />
         <div class="user-meta">
@@ -36,14 +42,18 @@
           <span>{{ auth.isAdmin() ? 'Administrateur' : 'Utilisateur' }}</span>
         </div>
         @if (auth.authenticated()) {
-          <ls-button variant="ghost" size="sm" (clicked)="auth.logout()">Quitter</ls-button>
+          <button class="user-action" (click)="auth.logout()" title="Se déconnecter">⏻</button>
         } @else {
-          <ls-button variant="secondary" size="sm" (clicked)="auth.login()">Connexion</ls-button>
+          <button class="user-action" (click)="auth.login()" title="Se connecter">→</button>
         }
       </div>
+      @if (!auth.authenticated()) {
+        <button class="login-banner" (click)="auth.login()">Se connecter via Keycloak (SSO)</button>
+      }
     </div>
   </aside>
 
+  <!-- ===== Colonne centrale ===== -->
   <main class="main">
     @if (error) {
       <div class="error-banner">{{ error }}</div>
@@ -54,59 +64,76 @@
         <header class="view-header">
           <div>
             <h2>Conversation</h2>
-            <p>Discutez avec votre agent sur vos documents.</p>
+            <p>Discutez avec votre agent, explorez, créez…</p>
           </div>
-          <ls-badge tone="success">● En ligne</ls-badge>
+          <div class="header-actions">
+            <button class="icon-btn" (click)="toggleTheme()" title="Changer de thème">
+              {{ isDark ? '☀️' : '🌙' }}
+            </button>
+            <button class="icon-btn notif" title="Notifications">
+              🔔<span class="notif-badge">3</span>
+            </button>
+          </div>
         </header>
 
         <div class="messages">
           @for (message of messages(); track $index) {
-            <article class="message" [class.user]="message.role === 'user'">
-              <ls-avatar [name]="message.role === 'user' ? 'Toi' : 'Lumera'" [primary]="message.role === 'user'" />
-              <div class="bubble">
-                <strong>{{ message.role === 'user' ? 'Toi' : 'Lumera' }}</strong>
-                <p>{{ message.content }}@if (message.streaming) {<span class="caret">▍</span>}</p>
+            <ls-message [role]="message.role" [timestamp]="message.timestamp">
+              <ls-avatar
+                messageAvatar
+                [name]="message.role === 'user' ? (auth.username() || 'Toi') : 'Lumera'"
+                [primary]="message.role === 'user'"
+              />
+              <div class="bubble-content">
+                @if (message.role === 'assistant' && message.streaming) {
+                  <ls-badge tone="primary" class="streaming-badge">Analyse en cours…</ls-badge>
+                }
+                <p class="bubble-text">{{ message.content }}@if (message.streaming) {<span class="caret">▍</span>}</p>
                 @if (message.sources.length) {
                   <details class="sources">
                     <summary>{{ message.sources.length }} source(s)</summary>
                     <ul>
                       @for (source of message.sources; track $index) {
-                        <li>
-                          <strong>{{ source.filename }}</strong>
-                          <p>{{ source.content }}</p>
-                        </li>
+                        <li><strong>{{ source.filename }}</strong> — {{ source.content }}</li>
                       }
                     </ul>
                   </details>
                 }
               </div>
-            </article>
+            </ls-message>
           } @empty {
-            <div class="welcome">
-              <div class="welcome-icon">L</div>
-              <h3>Bonjour, je suis Lumera.</h3>
-              <p>Importez un document puis posez une question dessus.</p>
-              <div class="suggestions">
-                <ls-button variant="secondary" size="sm" (clicked)="askSuggestion('Résume mes documents')">Résume mes documents</ls-button>
-                <ls-button variant="secondary" size="sm" (clicked)="askSuggestion('Quels sont les points clés ?')">Points clés</ls-button>
+            <div class="hero">
+              <div class="hero-icon">✦</div>
+              <h2>Bonjour {{ auth.username() || 'Ali' }} ! <span class="wave">👋</span></h2>
+              <p>Je suis votre agent IA. Comment puis-je vous aider aujourd'hui ?</p>
+              <div class="hero-chips">
+                <ls-chip label="Analyser un document" icon="⚡" (activated)="askSuggestion('Analyse mon dernier document')" />
+                <ls-chip label="Créer un rapport" icon="📊" (activated)="askSuggestion('Crée un rapport à partir de mes documents')" />
+                <ls-chip label="Générer du code" icon="</>" (activated)="askSuggestion('Génère du code à partir de mes documents')" />
+                <ls-chip label="Rechercher des infos" icon="🔍" (activated)="askSuggestion('Quelles infos contenez-vous ?')" />
               </div>
             </div>
-          }
-          @if (chatting && messages().length === 0) {
-            <div class="thinking">Lumera recherche dans pgvector…</div>
           }
         </div>
 
         <form class="composer" (ngSubmit)="sendMessage()">
-          <ls-input
-            placeholder="Ex : Quels sont les points clés ?"
-            [(ngModel)]="draft"
-            name="message"
-            class="composer-input"
-          />
-          <ls-button variant="primary" type="submit" [disabled]="!draft.trim() || chatting">
-            Envoyer
-          </ls-button>
+          <div class="composer-box">
+            <span class="composer-attach">📎</span>
+            <ls-input
+              placeholder="Posez votre question ou demandez une action…"
+              [(ngModel)]="draft"
+              name="message"
+              class="composer-input"
+            />
+            <button class="send-btn" type="submit" [disabled]="!draft.trim() || chatting" title="Envoyer">
+              ➤
+            </button>
+          </div>
+          <div class="composer-chips">
+            <ls-chip label="Joindre un fichier" icon="📎" />
+            <ls-chip label="Choisir un agent" icon="✨" />
+            <ls-chip label="Exemples" icon="💡" />
+          </div>
         </form>
       </section>
     }
@@ -193,4 +220,69 @@
       </section>
     }
   </main>
+
+  <!-- ===== Panneau activité agent (vue chat) ===== -->
+  @if (view() === 'chat') {
+    <aside class="activity-panel">
+      <header class="panel-header">
+        <h3>Activité de l'agent</h3>
+        @if (chatting) {
+          <ls-badge tone="success">● En cours</ls-badge>
+        } @else {
+          <ls-badge tone="neutral">Au repos</ls-badge>
+        }
+      </header>
+
+      <div class="panel-section">
+        <div class="section-title">Timeline</div>
+        @if (activitySteps().length) {
+          @for (step of activitySteps(); track $index) {
+            <ls-activity-item [title]="step.title" [subtitle]="step.subtitle" [status]="step.status" [time]="step.time" />
+          }
+        } @else {
+          <p class="muted small">Lancez une conversation pour voir l'activité de l'agent.</p>
+        }
+      </div>
+
+      @if (lastSources().length) {
+        <div class="panel-section">
+          <div class="section-title">Outils utilisés ({{ lastSources().length }})</div>
+          @for (source of lastSources(); track $index) {
+            <div class="tool-item">
+              <span class="tool-icon">🔎</span>
+              <div class="tool-meta">
+                <strong>search_documents</strong>
+                <span>{{ source.filename }}</span>
+              </div>
+              <span class="tool-check">✓</span>
+            </div>
+          }
+        </div>
+      }
+
+      @if (documents().length) {
+        <div class="panel-section">
+          <div class="section-title">Artefacts</div>
+          @for (document of documents(); track document.id) {
+            <div class="tool-item">
+              <span class="tool-icon">📄</span>
+              <div class="tool-meta">
+                <strong>{{ document.filename }}</strong>
+                <span>{{ document.chunks }} passage(s)</span>
+              </div>
+              <span class="tool-check">⬇</span>
+            </div>
+          }
+        </div>
+      }
+
+      <div class="panel-section">
+        <div class="section-title">Actions rapides</div>
+        <div class="quick-actions">
+          <ls-button variant="secondary" size="sm" (clicked)="clearChat()">Nouvelle</ls-button>
+          <ls-button variant="secondary" size="sm" (clicked)="setView('documents')">Documents</ls-button>
+        </div>
+      </div>
+    </aside>
+  }
 </div>

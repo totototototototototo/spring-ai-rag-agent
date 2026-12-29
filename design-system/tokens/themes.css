@@ -141,6 +141,22 @@
   /* Rayons, espacements, typo, z-index : identiques au thème light */
 }
 
+/* ------------------------------------------------------------
+   Sidebar — toujours sombre, indépendant du thème clair/sombre
+   (reprise du pattern « workspace IA » : rail de navigation sombre)
+   ------------------------------------------------------------ */
+:root {
+  --ls-sidebar-bg: linear-gradient(165deg, #1c1933 0%, #14112a 55%, #100e22 100%);
+  --ls-sidebar-surface: #241f45;
+  --ls-sidebar-surface-hover: #2d2757;
+  --ls-sidebar-text: #ece9fb;
+  --ls-sidebar-text-muted: #a49ecb;
+  --ls-sidebar-border: #322c58;
+  --ls-sidebar-active: #6366f1;
+  --ls-sidebar-active-soft: rgb(99 102 241 / 22%);
+  --ls-sidebar-glow: 0 0 24px rgb(99 102 241 / 35%);
+}
+
 /* Base commune */
 * {
   box-sizing: border-box;

@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
+import { environment } from '../environments/environment';
 
 export interface DocumentInfo {
   id: string;
@@ -26,7 +27,7 @@ export interface ChatResponse {
 @Injectable({ providedIn: 'root' })
 export class RagApiService {
   private readonly http = inject(HttpClient);
-  private readonly baseUrl = 'http://localhost:8080/api';
+  private readonly baseUrl = environment.apiUrl;
 
   listDocuments(): Observable<DocumentInfo[]> {
     return this.http.get<DocumentInfo[]>(`${this.baseUrl}/documents`);

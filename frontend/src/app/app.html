@@ -1,0 +1,82 @@
+<main class="shell">
+  <header class="header">
+    <div>
+      <h1>Lumera RAG</h1>
+      <p>Un agent Spring AI qui répond à partir de tes documents.</p>
+    </div>
+    <span class="badge">Spring Boot 4 · Angular</span>
+  </header>
+
+  <div class="layout">
+    <aside class="panel documents">
+      <h2>Documents</h2>
+
+      <label class="file-picker">
+        <input type="file" accept=".pdf,.txt,.md,.text" (change)="onFileSelected($event)" />
+        <span>{{ selectedFile ? selectedFile.name : 'Choisir un PDF, TXT ou MD' }}</span>
+      </label>
+      <button class="primary" type="button" (click)="upload()" [disabled]="!selectedFile || uploading">
+        {{ uploading ? 'Import en cours…' : 'Importer' }}
+      </button>
+
+      <ul class="document-list">
+        @for (document of documents(); track document.id) {
+          <li>
+            <div>
+              <strong>{{ document.filename }}</strong>
+              <small>{{ document.chunks }} passage(s)</small>
+            </div>
+            <button type="button" class="link" (click)="deleteDocument(document.id)">Supprimer</button>
+          </li>
+        } @empty {
+          <li class="empty">Aucun document importé.</li>
+        }
+      </ul>
+    </aside>
+
+    <section class="panel chat">
+      <div class="messages">
+        @for (message of messages(); track $index) {
+          <article class="message" [class.user]="message.role === 'user'">
+            <strong>{{ message.role === 'user' ? 'Toi' : 'Agent' }}</strong>
+            <p>{{ message.content }}</p>
+            @if (message.sources.length) {
+              <details>
+                <summary>{{ message.sources.length }} source(s)</summary>
+                <ul>
+                  @for (source of message.sources; track $index) {
+                    <li>
+                      <strong>{{ source.filename }}</strong>
+                      <p>{{ source.content }}</p>
+                    </li>
+                  }
+                </ul>
+              </details>
+            }
+          </article>
+        } @empty {
+          <p class="empty">Pose une question sur tes documents pour commencer.</p>
+        }
+        @if (chatting) {
+          <p class="thinking">L’agent recherche dans les documents…</p>
+        }
+      </div>
+
+      @if (error) {
+        <p class="error">{{ error }}</p>
+      }
+
+      <form class="composer" (ngSubmit)="sendMessage()">
+        <input
+          name="message"
+          [(ngModel)]="draft"
+          placeholder="Pose une question sur tes documents…"
+          autocomplete="off"
+        />
+        <button class="primary" type="submit" [disabled]="!draft.trim() || chatting">
+          {{ chatting ? '…' : 'Envoyer' }}
+        </button>
+      </form>
+    </section>
+  </div>
+</main>

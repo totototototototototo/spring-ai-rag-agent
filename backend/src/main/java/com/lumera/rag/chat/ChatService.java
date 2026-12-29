@@ -2,17 +2,22 @@ package com.lumera.rag.chat;
 
 import com.lumera.rag.api.ChatRequest;
 import com.lumera.rag.api.ChatResponse;
+import com.lumera.rag.api.ChatStreamEvent;
 import com.lumera.rag.api.SearchResult;
 import com.lumera.rag.document.DocumentService;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import reactor.core.publisher.Flux;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
 public class ChatService {
+
+    private static final int STREAM_CHUNK_SIZE = 24;
 
     private final DocumentService documentService;
     private final ChatClient chatClient;
@@ -48,6 +53,38 @@ public class ChatService {
         } catch (RuntimeException e) {
             return new ChatResponse(localAnswer(sources), sources);
         }
+    }
+
+    /**
+     * Flux SSE du chat : émet les sources détectées, puis les deltas de la
+     * réponse (LLM stream ou answer local chunké), puis un événement done.
+     */
+    public Flux<ChatStreamEvent> streamChat(ChatRequest request) {
+        List<SearchResult> sources = documentService.search(request.message(), 4);
+        Flux<ChatStreamEvent> sourcesFlux = Flux.just(ChatStreamEvent.sources(sources));
+
+        Flux<ChatStreamEvent> answerFlux;
+        if (!aiEnabled) {
+            answerFlux = Flux.fromIterable(chunk(localAnswer(sources), STREAM_CHUNK_SIZE))
+                    .map(ChatStreamEvent::delta);
+        } else {
+            answerFlux = chatClient.prompt()
+                    .user(request.message())
+                    .stream()
+                    .content()
+                    .map(ChatStreamEvent::delta)
+                    .onErrorResume(e -> Flux.just(ChatStreamEvent.error(e.getMessage())));
+        }
+
+        return Flux.concat(sourcesFlux, answerFlux, Flux.just(ChatStreamEvent.done()));
+    }
+
+    private List<String> chunk(String value, int size) {
+        List<String> chunks = new ArrayList<>();
+        for (int i = 0; i < value.length(); i += size) {
+            chunks.add(value.substring(i, Math.min(i + size, value.length())));
+        }
+        return chunks;
     }
 
     private String localAnswer(List<SearchResult> sources) {

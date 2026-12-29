@@ -7,7 +7,7 @@ on:
       - main
 
 env:
-  JAVA_VERSION: "21"
+  JAVA_VERSION: "25"
   NODE_VERSION: "22"
   # Branche courante : head_ref pour une PR, ref_name pour un push.
   # Utilisée pour persister les caches Gradle par branche.
@@ -22,7 +22,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Set up Java 21
+      - name: Set up Java 25
         uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -99,7 +99,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Set up Java 21
+      - name: Set up Java 25
         uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -153,7 +153,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Set up Java 21
+      - name: Set up Java 25
         uses: actions/setup-java@v5
         with:
           distribution: temurin
